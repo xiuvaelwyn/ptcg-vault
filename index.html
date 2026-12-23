@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PTCG Vault — Collection Checklist</title>
+  <meta name="theme-color" content="#022c22" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PTCG Vault" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23022c22'/%3E%3Ccircle cx='96' cy='96' r='64' fill='none' stroke='%23eab308' stroke-width='10'/%3E%3Cpath d='M32 96h128' stroke='%2310b981' stroke-width='10'/%3E%3Ccircle cx='96' cy='96' r='20' fill='%23022c22' stroke='%23eab308' stroke-width='10'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: {
+              950: '#040a08',
+              900: '#08120f',
+              800: '#0e1d18',
+              700: '#162b24'
+            },
+            gold: {
+              300: '#fde047',
+              400: '#facc15',
+              500: '#eab308',
+              600: '#ca8a04'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: radial-gradient(circle at top, #063829 0%, #040a08 55%);
+      color: #ecfdf5;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .card-binder-item {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .card-binder-item:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px -10px rgba(16, 185, 129, 0.35);
+    }
+    .card-unowned-img {
+      filter: grayscale(85%) brightness(0.65);
+      transition: filter 0.2s ease;
+    }
+    .card-binder-item:hover .card-unowned-img {
+      filter: grayscale(35%) brightness(0.88);
+    }
+    .pack-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .pack-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 25%, rgba(255, 255, 255, 0.2) 50%, transparent 75%);
+      transform: translateX(-120%);
+      transition: transform 0.55s ease;
+      pointer-events: none;
+    }
+    .pack-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px -10px rgba(16, 185, 129, 0.35);
+    }
+    .pack-card:hover::after {
+      transform: translateX(120%);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .modal-backdrop {
+      background: rgba(2, 10, 7, 0.82);
+      backdrop-filter: blur(6px);
+    }
+  </style>
+</head>
+<body class="pb-20">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-emerald-900/70 bg-obsidian-950/90 backdrop-blur-md">
+    <div class="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-800 border border-gold-400/60 flex items-center justify-center shadow-lg">
+          <svg class="w-5 h-5 text-gold-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M3 12h18"/>
+            <circle cx="12" cy="12" r="3" fill="#040a08"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">
+            PTCG <span class="text-gold-400">Vault</span>
+          </h1>
+          <p class="text-[11px] text-emerald-300/80">Collection Checklist • PWA</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Currency Switch -->
+        <div class="flex items-center rounded-lg border border-emerald-800 bg-obsidian-900 p-0.5 text-xs">
+          <button id="btnCurMYR" onclick="setCurrency('MYR')" class="px-2 py-1 rounded-md font-semibold">RM</button>
+          <button id="btnCurUSD" onclick="setCurrency('USD')" class="px-2 py-1 rounded-md font-semibold">USD</button>
+        </div>
+        <div class="hidden sm:flex items-center gap-1 rounded-lg border border-emerald-800 bg-obsidian-900 px-2 py-1 text-[11px] text-emerald-200">
+          <span>1 USD =</span>
+          <input id="fxRateInput" type="number" step="0.01" min="0.1" value="4.45" class="w-12 bg-transparent text-gold-300 font-bold focus:outline-none text-right" onchange="updateFxRate(this.value)" />
+          <span>RM</span>
+        </div>
+
+        <button id="installBtn" onclick="triggerInstall()" class="hidden px-2.5 py-1.5 rounded-lg bg-gold-500 text-obsidian-950 font-bold text-xs hover:bg-gold-400 transition">
+          Install App
+        </button>
+        <button onclick="openModal('installModal')" class="px-2.5 py-1.5 rounded-lg border border-emerald-700 bg-obsidian-900 text-emerald-200 text-xs font-semibold hover:border-gold-400/60 transition">
+          Install
+        </button>
+        <button onclick="openModal('browseModal')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow">
+          + Browse Set
+        </button>
+        <button onclick="openModal('customModal')" class="px-3 py-1.5 rounded-lg border border-gold-500/50 bg-gold-500/10 hover:bg-gold-500/20 text-gold-300 text-xs font-bold transition">
+          + Custom
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Install Banner -->
+  <div id="installBanner" class="hidden mx-auto max-w-6xl px-4 pt-3">
+    <div class="flex items-center justify-between gap-3 rounded-xl border border-gold-500/40 bg-gradient-to-r from-emerald-950 to-obsidian-900 px-4 py-2.5">
+      <div class="text-xs text-emerald-100">
+        <span class="font-bold text-gold-300">Install PTCG Vault</span> on your phone home screen for fast, app-like access.
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="triggerInstall()" class="px-3 py-1 rounded-lg bg-gold-500 text-obsidian-950 font-bold text-xs">Install</button>
+        <button onclick="dismissInstallBanner()" class="text-emerald-300/70 hover:text-white text-sm px-1">&times;</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="mx-auto max-w-6xl px-4 pt-5 space-y-5">
+    <!-- Dashboard Stats -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="rounded-2xl border border-emerald-900/80 bg-obsidian-900/90 p-3.5">
+        <p class="text-[11px] uppercase tracking-wider text-emerald-400/80 font-semibold">Total Tracked</p>
+        <p id="statTotal" class="mt-1 text-xl sm:text-2xl font-extrabold text-white">0 cards</p>
+        <p id="statCompletion" class="text-[11px] text-emerald-300/80 mt-0.5">0% complete</p>
+      </div>
+      <div class="rounded-2xl border border-emerald-900/80 bg-obsidian-900/90 p-3.5">
+        <p class="text-[11px] uppercase tracking-wider text-emerald-400/80 font-semibold">Owned</p>
+        <p id="statOwned" class="mt-1 text-xl sm:text-2xl font-extrabold text-emerald-400">0</p>
+        <div class="mt-1.5 h-1.5 w-full rounded-full bg-obsidian-800 overflow-hidden">
+          <div id="statBar" class="h-full bg-gradient-to-r from-emerald-500 to-gold-400 transition-all duration-300" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="rounded-2xl border border-emerald-900/80 bg-obsidian-900/90 p-3.5">
+        <p class="text-[11px] uppercase tracking-wider text-emerald-400/80 font-semibold">Missing</p>
+        <p id="statMissing" class="mt-1 text-xl sm:text-2xl font-extrabold text-rose-400">0</p>
+        <p id="statWishlistValue" class="text-[11px] text-emerald-300/80 mt-0.5">Est. RM 0.00</p>
+      </div>
+      <div class="rounded-2xl border border-gold-500/30 bg-obsidian-900/90 p-3.5">
+        <p class="text-[11px] uppercase tracking-wider text-gold-400 font-semibold">Collection Value</p>
+        <p id="statValue" class="mt-1 text-xl sm:text-2xl font-extrabold text-gold-300">RM 0.00</p>
+        <p id="statPL" class="text-[11px] text-emerald-300/80 mt-0.5">No cost data</p>
+      </div>
+    </section>
+
+    <!-- Set Shelf Carousel -->
+    <section>
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-sm font-bold text-white tracking-wide">Your Set Shelf</h2>
+        <button onclick="openModal('browseModal')" class="text-[11px] font-semibold text-gold-400 hover:text-gold-300">Browse all expansions →</button>
+      </div>
+      <div id="setShelf" class="flex gap-3 overflow-x-auto no-scrollbar pb-2"></div>
+    </section>
+
+    <!-- Type & Rarity Breakdown -->
+    <section class="rounded-2xl border border-emerald-900/70 bg-obsidian-900/70 p-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Type &amp; Rarity Breakdown</h3>
+        <button onclick="resetFilters()" class="text-[11px] text-gold-400 hover:underline">Reset filters</button>
+      </div>
+      <div id="breakdownPills" class="mt-2.5 flex flex-wrap gap-1.5"></div>
+    </section>
+
+    <!-- Toolbar Filters -->
+    <section class="rounded-2xl border border-emerald-900/80 bg-obsidian-900/90 p-3.5 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+        <input id="searchInput" type="text" placeholder="Search card, set, #..." oninput="renderCollection()" class="lg:col-span-2 rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-xs text-white placeholder-emerald-600 focus:border-gold-400 focus:outline-none" />
+        <select id="statusFilter" onchange="renderCollection()" class="rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-xs text-emerald-100 focus:border-gold-400 focus:outline-none">
+          <option value="all">All Status</option>
+          <option value="owned">Owned Only</option>
+          <option value="missing">Missing Only</option>
+        </select>
+        <select id="typeFilter" onchange="renderCollection()" class="rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-xs text-emerald-100 focus:border-gold-400 focus:outline-none">
+          <option value="all">All Types</option>
+          <option value="Pokémon">Pokémon</option>
+          <option value="Trainer">Trainer</option>
+          <option value="Energy">Energy</option>
+        </select>
+        <select id="rarityFilter" onchange="renderCollection()" class="rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-xs text-emerald-100 focus:border-gold-400 focus:outline-none">
+          <option value="all">All Rarities</option>
+        </select>
+        <select id="groupBySelect" onchange="renderCollection()" class="rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-xs text-emerald-100 focus:border-gold-400 focus:outline-none">
+          <option value="none">Group: None</option>
+          <option value="set">Group: Set</option>
+          <option value="cardType">Group: Card Type</option>
+          <option value="rarity">Group: Rarity</option>
+        </select>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-emerald-900/60">
+        <div class="flex items-center gap-1.5">
+          <button id="btnViewGrid" onclick="setViewMode('grid')" class="px-2.5 py-1 rounded-lg text-xs font-semibold">Grid View</button>
+          <button id="btnViewList" onclick="setViewMode('list')" class="px-2.5 py-1 rounded-lg text-xs font-semibold">List View</button>
+          <span id="activeSetBadge" class="hidden ml-2 px-2 py-0.5 rounded-full bg-gold-500/20 border border-gold-500/40 text-gold-300 text-[11px] font-semibold"></span>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <button onclick="exportData()" class="px-2.5 py-1 rounded-lg border border-emerald-800 bg-obsidian-950 text-emerald-200 hover:border-gold-400/60 transition">Export JSON</button>
+          <label class="cursor-pointer px-2.5 py-1 rounded-lg border border-emerald-800 bg-obsidian-950 text-emerald-200 hover:border-gold-400/60 transition">
+            Import JSON
+            <input type="file" accept="application/json" class="hidden" onchange="importData(event)" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collection Output -->
+    <section id="collectionContainer" class="space-y-6"></section>
+  </main>
+
+  <!-- Card Detail Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-emerald-700/70 bg-obsidian-900 p-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 id="detailName" class="text-lg font-extrabold text-white">Card Name</h3>
+          <p id="detailMeta" class="text-xs text-emerald-300/80">Set • #000</p>
+        </div>
+        <button onclick="closeModal('detailModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200 hover:bg-obsidian-700">&times;</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div class="flex flex-col items-center">
+          <img id="detailImg" src="" alt="" class="w-56 sm:w-full max-w-[250px] rounded-xl border border-emerald-800 shadow-lg bg-obsidian-950 object-contain" />
+          <div class="mt-3 w-full flex gap-2">
+            <button id="detailToggleOwned" onclick="toggleDetailOwned()" class="flex-1 py-2 rounded-xl font-bold text-xs transition"></button>
+            <button onclick="deleteDetailCard()" class="px-3 py-2 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-300 text-xs font-bold hover:bg-rose-500/20">Delete</button>
+          </div>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-emerald-400/80 mb-1">Quantity</label>
+              <input id="detailQty" type="number" min="0" class="w-full rounded-lg border border-emerald-800 bg-obsidian-950 px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-emerald-400/80 mb-1">Variant / Finish</label>
+              <select id="detailVariant" class="w-full rounded-lg border border-emerald-800 bg-obsidian-950 px-2 py-1.5 text-white">
+                <option value="Normal">Normal</option>
+                <option value="Holofoil">Holofoil</option>
+                <option value="Reverse Holo">Reverse Holo</option>
+                <option value="Illustration Rare">Illustration Rare</option>
+                <option value="Special Illustration Rare">SIR / Alt Art</option>
+                <option value="Secret / Gold">Secret / Gold</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-emerald-400/80 mb-1">Card Type</label>
+              <select id="detailCardType" class="w-full rounded-lg border border-emerald-800 bg-obsidian-950 px-2 py-1.5 text-white">
+                <option value="Pokémon">Pokémon</option>
+                <option value="Trainer">Trainer</option>
+                <option value="Energy">Energy</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-emerald-400/80 mb-1">Element / Subtype</label>
+              <input id="detailSubtype" type="text" placeholder="e.g. Darkness" class="w-full rounded-lg border border-emerald-800 bg-obsidian-950 px-2.5 py-1.5 text-white" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-emerald-400/80 mb-1">Rarity</label>
+            <input id="detailRarity" type="text" placeholder="e.g. Special Illustration Rare" class="w-full rounded-lg border border-emerald-800 bg-obsidian-950 px-2.5 py-1.5 text-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-emerald-400/80 mb-1">Market Price (USD)</label>
+              <input id="detailMarketUsd" type="number" step="0.01" min="0" class="w-full rounded-lg border border-emerald-800 bg-obsidian-950 px-2.5 py-1.5 text-gold-300 font-bold" />
+            </div>
+            <div>
+              <label class="block text-emerald-400/80 mb-1">Price Paid (USD)</label>
+              <input id="detailPaidUsd" type="number" step="0.01" min="0" placeholder="Optional" class="w-full rounded-lg border border-emerald-800 bg-obsidian-950 px-2.5 py-1.5 text-white" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-emerald-400/80 mb-1">Notes</label>
+            <textarea id="detailNotes" rows="3" placeholder="Condition, pulled date, trade notes..." class="w-full rounded-lg border border-emerald-800 bg-obsidian-950 px-2.5 py-1.5 text-white"></textarea>
+          </div>
+          <button onclick="saveDetailCard()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Custom Card Modal -->
+  <div id="customModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl border border-emerald-700/70 bg-obsidian-900 p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-extrabold text-white">Add Custom Card</h3>
+        <button onclick="closeModal('customModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <input id="cName" type="text" placeholder="Card Name (e.g. Mega Rayquaza ex)" class="w-full rounded-lg border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="cSet" type="text" placeholder="Set Name" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white" />
+          <input id="cNumber" type="text" placeholder="Number (e.g. 084/103)" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="cType" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white">
+            <option value="Pokémon">Pokémon</option>
+            <option value="Trainer">Trainer</option>
+            <option value="Energy">Energy</option>
+          </select>
+          <input id="cSubtype" type="text" placeholder="Element / Subtype" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="cRarity" type="text" placeholder="Rarity (e.g. Ultra Rare)" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white" />
+          <input id="cPriceUsd" type="number" step="0.01" min="0" placeholder="Market USD" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-3 py-2 text-gold-300" />
+        </div>
+        <input id="cImageUrl" type="url" placeholder="Image URL (optional)" class="w-full rounded-lg border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white" />
+        <div>
+          <label class="block text-emerald-400/80 mb-1">Or upload card photo from phone</label>
+          <input id="cImageFile" type="file" accept="image/*" class="w-full text-[11px] text-emerald-200 file:mr-2 file:rounded-lg file:border-0 file:bg-emerald-700 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white" />
+        </div>
+        <label class="flex items-center gap-2 text-emerald-100">
+          <input id="cOwned" type="checkbox" class="rounded accent-emerald-500" />
+          Mark as Owned
+        </label>
+        <button onclick="addCustomCard()" class="w-full py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-extrabold transition">Add to Binder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Browse & Add Set Modal -->
+  <div id="browseModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl max-h-[92vh] flex flex-col rounded-2xl border border-emerald-700/70 bg-obsidian-900 p-5 shadow-2xl overflow-hidden">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Browse &amp; Add Set</h3>
+          <p class="text-[11px] text-emerald-300/80">
+            Powered by TCGdex API • Free, No Key Required •
+            <a href="https://tcg.pokemon.com/en-us/all-expansions/" target="_blank" rel="noopener noreferrer" class="text-gold-400 hover:underline font-semibold">↗ Official Page</a>
+          </p>
+        </div>
+        <button onclick="closeModal('browseModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200 shrink-0">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+        <select id="browseSetSelect" class="sm:col-span-2 rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-xs text-white focus:border-gold-400 focus:outline-none"></select>
+        <input id="browseSearchInput" type="text" placeholder="Search e.g. Zorua..." class="rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-xs text-white placeholder-emerald-600 focus:border-gold-400 focus:outline-none" />
+      </div>
+      <button onclick="fetchCardsFromApi()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs mb-3 transition">Fetch Cards</button>
+
+      <div class="mb-3">
+        <p class="text-[10px] uppercase tracking-wider text-emerald-400/80 font-bold mb-1.5">Featured Expansions (Tap Pack to Load)</p>
+        <div id="featuredPacks" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <div id="browseStatus" class="text-[11px] text-emerald-300/90 mb-2"></div>
+      <div id="browseResults" class="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2.5 pr-1 min-h-[140px]"></div>
+    </div>
+  </div>
+
+  <!-- Install PWA Modal -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl border border-emerald-700/70 bg-obsidian-900 p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-white">Install on Phone</h3>
+        <button onclick="closeModal('installModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200">&times;</button>
+      </div>
+      <p id="pwaModeBadge" class="inline-block mb-3 px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-700 text-[11px] text-emerald-300 font-semibold">Mode: Browser</p>
+      <div class="space-y-3 text-xs text-emerald-100">
+        <div class="rounded-xl border border-emerald-800 bg-obsidian-950 p-3">
+          <p class="font-bold text-gold-300 mb-1">Android (Chrome / HiOS)</p>
+          <p>Tap the <strong>Install App</strong> button or browser menu <strong>⋮ → Add to Home screen / Install app</strong>.</p>
+        </div>
+        <div class="rounded-xl border border-emerald-800 bg-obsidian-950 p-3">
+          <p class="font-bold text-gold-300 mb-1">iPhone (Safari)</p>
+          <p>Tap the <strong>Share</strong> icon → scroll down and choose <strong>Add to Home Screen</strong>.</p>
+        </div>
+        <button id="modalInstallBtn" onclick="triggerInstall()" class="hidden w-full py-2.5 rounded-xl bg-gold-500 text-obsidian-950 font-extrabold">Install Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ptcg_vault_v3';
+    const PREF_KEY = 'ptcg_vault_prefs_v3';
+    const OFFICIAL_EXPANSIONS_URL = 'https://tcg.pokemon.com/en-us/all-expansions/';
+
+    const SET_CATALOG = [
+      { id: 'me9', name: 'Flowing Fists', era: 'Mega Evolution (2025–2027)', year: '2027', code: 'FLO', preRelease: true, releaseDate: 'Feb 6, 2027', jp: 'Aura Seeker (M7)', gradient: 'from-blue-600 via-indigo-900 to-obsidian-950', accent: 'text-sky-300' },
+      { id: 'me8', name: 'Delta Reign', era: 'Mega Evolution (2025–2027)', year: '2026', code: 'DRG', jp: 'Storm Emeralda', gradient: 'from-emerald-600 via-teal-800 to-obsidian-950', accent: 'text-emerald-300' },
+      { id: 'me7', name: '30th Celebration', era: 'Mega Evolution (2025–2027)', year: '2026', code: '30C', jp: '30th Celebration', gradient: 'from-amber-400 via-yellow-600 to-obsidian-950', accent: 'text-gold-300' },
+      { id: 'me6', name: 'Pitch Black', era: 'Mega Evolution (2025–2027)', year: '2026', code: 'PBK', jp: 'Abyss Eye', gradient: 'from-zinc-700 via-slate-900 to-black', accent: 'text-zinc-200' },
+      { id: 'me5', name: 'Chaos Rising', era: 'Mega Evolution (2025–2027)', year: '2026', code: 'CHR', jp: 'Ninja Spinner', gradient: 'from-fuchsia-700 via-purple-900 to-obsidian-950', accent: 'text-fuchsia-300' },
+      { id: 'me4', name: 'Perfect Order', era: 'Mega Evolution (2025–2027)', year: '2026', code: 'PFO', jp: 'Munikis Zero', gradient: 'from-sky-600 via-indigo-800 to-obsidian-950', accent: 'text-sky-300' },
+      { id: 'me3', name: 'Ascended Heroes', era: 'Mega Evolution (2025–2027)', year: '2025', code: 'ASH', jp: 'MEGA Dream ex', gradient: 'from-cyan-600 via-blue-800 to-obsidian-950', accent: 'text-cyan-300' },
+      { id: 'me2', name: 'Phantasmal Flames', era: 'Mega Evolution (2025–2027)', year: '2025', code: 'PFL', jp: 'Inferno X', gradient: 'from-orange-600 via-red-800 to-obsidian-950', accent: 'text-orange-300' },
+      { id: 'me1', name: 'Mega Evolution', era: 'Mega Evolution (2025–2027)', year: '2025', code: 'MEV', jp: 'Mega Brave / Symphonia', gradient: 'from-emerald-500 via-emerald-800 to-obsidian-950', accent: 'text-emerald-300' },
+      { id: 'sv10.5b', name: 'Black Bolt', era: 'Scarlet & Violet (2023–2025)', year: '2025', code: 'BLK', gradient: 'from-slate-600 via-zinc-800 to-black', accent: 'text-slate-200' },
+      { id: 'sv10.5w', name: 'White Flare', era: 'Scarlet & Violet (2023–2025)', year: '2025', code: 'WHT', gradient: 'from-rose-400 via-amber-500 to-obsidian-950', accent: 'text-rose-200' },
+      { id: 'sv10', name: 'Destined Rivals', era: 'Scarlet & Violet (2023–2025)', year: '2025', code: 'DRI', gradient: 'from-red-700 via-rose-900 to-obsidian-950', accent: 'text-rose-300' },
+      { id: 'sv9', name: 'Journey Together', era: 'Scarlet & Violet (2023–2025)', year: '2025', code: 'JTG', gradient: 'from-teal-500 via-emerald-800 to-obsidian-950', accent: 'text-teal-300' },
+      { id: 'sv8.5', name: 'Prismatic Evolutions', era: 'Scarlet & Violet (2023–2025)', year: '2025', code: 'PRE', gradient: 'from-pink-500 via-purple-700 to-obsidian-950', accent: 'text-pink-300' },
+      { id: 'sv8', name: 'Surging Sparks', era: 'Scarlet & Violet (2023–2025)', year: '2024', code: 'SSP', gradient: 'from-yellow-500 via-amber-700 to-obsidian-950', accent: 'text-yellow-300' },
+      { id: 'sv3pt5', name: '151', era: 'Scarlet & Violet (2023–2025)', year: '2023', code: 'MEW', tcgdexId: 'sv03.5', gradient: 'from-pink-600 via-fuchsia-800 to-obsidian-950', accent: 'text-pink-200' },
+      { id: 'sv4pt5', name: 'Paldean Fates', era: 'Scarlet & Violet (2023–2025)', year: '2024', code: 'PAF', tcgdexId: 'sv04.5', gradient: 'from-indigo-500 via-purple-800 to-obsidian-950', accent: 'text-indigo-200' },
+      { id: 'swsh12pt5', name: 'Crown Zenith', era: 'Sword & Shield (2020–2023)', year: '2023', code: 'CRZ', tcgdexId: 'swsh12.5', gradient: 'from-yellow-500 via-sky-700 to-obsidian-950', accent: 'text-gold-300' },
+      { id: 'swsh11', name: 'Lost Origin', era: 'Sword & Shield (2020–2023)', year: '2022', code: 'LOR', tcgdexId: 'swsh11', gradient: 'from-purple-600 via-fuchsia-900 to-obsidian-950', accent: 'text-purple-200' },
+      { id: 'swsh8', name: 'Fusion Strike', era: 'Sword & Shield (2020–2023)', year: '2021', code: 'FST', tcgdexId: 'swsh8', gradient: 'from-rose-500 via-purple-800 to-obsidian-950', accent: 'text-rose-200' },
+      { id: 'swsh7', name: 'Evolving Skies', era: 'Sword & Shield (2020–2023)', year: '2021', code: 'EVS', tcgdexId: 'swsh7', gradient: 'from-emerald-500 via-cyan-800 to-obsidian-950', accent: 'text-cyan-200' },
+      { id: 'sm12', name: 'Cosmic Eclipse', era: 'Sun & Moon (2017–2019)', year: '2019', code: 'CEC', tcgdexId: 'sm12', gradient: 'from-indigo-600 via-violet-900 to-obsidian-950', accent: 'text-indigo-200' },
+      { id: 'base1', name: 'Base Set', era: 'Classic (1999)', year: '1999', code: 'BS', tcgdexId: 'base1', gradient: 'from-amber-600 via-red-800 to-obsidian-950', accent: 'text-amber-200' }
+    ];
+
+    const FALLBACK_PREVIEWS = {
+      me9: [
+        { id: 'me9-001', name: 'Mega Lucario Z ex', number: '001/120', rarity: 'Double Rare', cardType: 'Pokémon', subtype: 'Fighting', marketUsd: 18 },
+        { id: 'me9-019', name: 'Mega Absol Z ex', number: '019/120', rarity: 'Ultra Rare', cardType: 'Pokémon', subtype: 'Darkness', marketUsd: 26 },
+        { id: 'me9-042', name: 'Mega Garchomp Z ex', number: '042/120', rarity: 'Special Illustration Rare', cardType: 'Pokémon', subtype: 'Dragon', marketUsd: 85 },
+        { id: 'me9-055', name: 'Mega Glimmora ex', number: '055/120', rarity: 'Double Rare', cardType: 'Pokémon', subtype: 'Fighting', marketUsd: 9 },
+        { id: 'me9-068', name: 'Sigilyph ex', number: '068/120', rarity: 'Double Rare', cardType: 'Pokémon', subtype: 'Psychic', marketUsd: 6 },
+        { id: 'me9-079', name: 'Togedemaru ex', number: '079/120', rarity: 'Double Rare', cardType: 'Pokémon', subtype: 'Lightning', marketUsd: 7 }
+      ]
+    };
+
+    const STARTER_CARDS = [
+      { id: 'sv3pt5-151', name: 'Mew ex', setId: 'sv3pt5', setName: '151', number: '151/165', cardType: 'Pokémon', subtype: 'Psychic', rarity: 'Double Rare', variant: 'Holofoil', image: 'https://assets.tcgdex.net/en/sv/sv03.5/151/low.webp', owned: true, qty: 1, marketUsd: 9.5, paidUsd: 6.0, notes: 'Pulled from booster bundle' },
+      { id: 'swsh11-gg56', name: 'Hisuian Zoroark VSTAR', setId: 'swsh12pt5', setName: 'Crown Zenith', number: 'GG56/GG70', cardType: 'Pokémon', subtype: 'Colorless', rarity: 'Illustration Rare', variant: 'Holofoil', image: 'https://assets.tcgdex.net/en/swsh/swsh12.5/GG56/low.webp', owned: true, qty: 1, marketUsd: 16.0, paidUsd: 12.0, notes: 'Mint sleeve' },
+      { id: 'swsh8-271', name: 'Gengar VMAX', setId: 'swsh8', setName: 'Fusion Strike', number: '271/264', cardType: 'Pokémon', subtype: 'Darkness', rarity: 'Special Illustration Rare', variant: 'Special Illustration Rare', image: 'https://assets.tcgdex.net/en/swsh/swsh8/271/low.webp', owned: false, qty: 0, marketUsd: 320.0, paidUsd: null, notes: 'Grail card!' },
+      { id: 'swsh7-215', name: 'Umbreon VMAX', setId: 'swsh7', setName: 'Evolving Skies', number: '215/203', cardType: 'Pokémon', subtype: 'Darkness', rarity: 'Special Illustration Rare', variant: 'Special Illustration Rare', image: 'https://assets.tcgdex.net/en/swsh/swsh7/215/low.webp', owned: false, qty: 0, marketUsd: 890.0, paidUsd: null, notes: 'Moonbreon wishlist' },
+      { id: 'swsh7-218', name: 'Rayquaza VMAX', setId: 'swsh7', setName: 'Evolving Skies', number: '218/203', cardType: 'Pokémon', subtype: 'Dragon', rarity: 'Special Illustration Rare', variant: 'Special Illustration Rare', image: 'https://assets.tcgdex.net/en/swsh/swsh7/218/low.webp', owned: false, qty: 0, marketUsd: 410.0, paidUsd: null, notes: '' },
+      { id: 'sv3pt5-199', name: 'Charizard ex', setId: 'sv3pt5', setName: '151', number: '199/165', cardType: 'Pokémon', subtype: 'Fire', rarity: 'Special Illustration Rare', variant: 'Special Illustration Rare', image: 'https://assets.tcgdex.net/en/sv/sv03.5/199/low.webp', owned: false, qty: 0, marketUsd: 165.0, paidUsd: null, notes: '' },
+      { id: 'sv3pt5-166', name: 'Zorua', setId: 'me6', setName: 'Pitch Black', number: '044/108', cardType: 'Pokémon', subtype: 'Darkness', rarity: 'Common', variant: 'Reverse Holo', image: 'https://assets.tcgdex.net/en/swsh/swsh12.5/075/low.webp', owned: true, qty: 2, marketUsd: 1.5, paidUsd: 0.5, notes: 'Favorite Pokémon' },
+      { id: 'base1-58', name: 'Pikachu', setId: 'base1', setName: 'Base Set', number: '58/102', cardType: 'Pokémon', subtype: 'Lightning', rarity: 'Common', variant: 'Normal', image: 'https://assets.tcgdex.net/en/base/base1/58/low.webp', owned: true, qty: 1, marketUsd: 4.0, paidUsd: 2.0, notes: 'Classic nostalgia' }
+    ];
+
+    let cards = [];
+    let prefs = { currency: 'MYR', fxRate: 4.45, viewMode: 'grid', activeSetFilter: 'all' };
+    let selectedCardId = null;
+    let deferredPrompt = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        cards = saved ? JSON.parse(saved) : STARTER_CARDS.slice();
+      } catch {
+        cards = STARTER_CARDS.slice();
+      }
+      try {
+        const p = localStorage.getItem(PREF_KEY);
+        if (p) prefs = { ...prefs, ...JSON.parse(p) };
+      } catch {}
+      document.getElementById('fxRateInput').value = prefs.fxRate;
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+      localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+    }
+
+    function formatPrice(usdVal) {
+      const n = Number(usdVal || 0);
+      if (prefs.currency === 'MYR') {
+        return `RM ${(n * prefs.fxRate).toFixed(2)}`;
+      }
+      return `$${n.toFixed(2)}`;
+    }
+
+    function setCurrency(cur) {
+      prefs.currency = cur;
+      saveState();
+      updateHeaderControls();
+      renderAll();
+    }
+
+    function updateFxRate(val) {
+      const num = parseFloat(val);
+      if (!isNaN(num) && num > 0) {
+        prefs.fxRate = num;
+        saveState();
+        renderAll();
+      }
+    }
+
+    function setViewMode(mode) {
+      prefs.viewMode = mode;
+      saveState();
+      updateHeaderControls();
+      renderCollection();
+    }
+
+    function updateHeaderControls() {
+      const myrBtn = document.getElementById('btnCurMYR');
+      const usdBtn = document.getElementById('btnCurUSD');
+      myrBtn.className = prefs.currency === 'MYR' ? 'px-2 py-1 rounded-md font-bold bg-emerald-600 text-white' : 'px-2 py-1 rounded-md font-semibold text-emerald-300';
+      usdBtn.className = prefs.currency === 'USD' ? 'px-2 py-1 rounded-md font-bold bg-emerald-600 text-white' : 'px-2 py-1 rounded-md font-semibold text-emerald-300';
+
+      const gBtn = document.getElementById('btnViewGrid');
+      const lBtn = document.getElementById('btnViewList');
+      gBtn.className = prefs.viewMode === 'grid' ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white' : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-300 bg-obsidian-950 border border-emerald-800';
+      lBtn.className = prefs.viewMode === 'list' ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white' : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-300 bg-obsidian-950 border border-emerald-800';
+    }
+
+    function cardPlaceholder(name, code = 'PTCG') {
+      const safe = (name || 'Card').replace(/[<>&"]/g, '');
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 245 342'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#064e3b'/><stop offset='1' stop-color='#040a08'/></linearGradient></defs><rect width='245' height='342' rx='16' fill='url(#g)' stroke='#eab308' stroke-width='6'/><text x='122' y='140' text-anchor='middle' fill='#fde047' font-family='sans-serif' font-size='22' font-weight='bold'>${code}</text><text x='122' y='182' text-anchor='middle' fill='#ecfdf5' font-family='sans-serif' font-size='15' font-weight='bold'>${safe.slice(0, 20)}</text></svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function renderStats() {
+      const total = cards.length;
+      const ownedCards = cards.filter(c => c.owned);
+      const missingCards = cards.filter(c => !c.owned);
+      const pct = total ? Math.round((ownedCards.length / total) * 100) : 0;
+
+      const ownedValUsd = ownedCards.reduce((s, c) => s + (Number(c.marketUsd || 0) * Math.max(1, Number(c.qty || 1))), 0);
+      const wishValUsd = missingCards.reduce((s, c) => s + Number(c.marketUsd || 0), 0);
+      const costCards = ownedCards.filter(c => c.paidUsd !== null && c.paidUsd !== '' && !isNaN(Number(c.paidUsd)));
+      const totalCostUsd = costCards.reduce((s, c) => s + Number(c.paidUsd || 0), 0);
+      const totalMktForCost = costCards.reduce((s, c) => s + (Number(c.marketUsd || 0) * Math.max(1, Number(c.qty || 1))), 0);
+
+      document.getElementById('statTotal').textContent = `${total} cards`;
+      document.getElementById('statCompletion').textContent = `${pct}% complete`;
+      document.getElementById('statOwned').textContent = ownedCards.length;
+      document.getElementById('statMissing').textContent = missingCards.length;
+      document.getElementById('statBar').style.width = `${pct}%`;
+      document.getElementById('statWishlistValue').textContent = `Est. ${formatPrice(wishValUsd)}`;
+      document.getElementById('statValue').textContent = formatPrice(ownedValUsd);
+
+      const plEl = document.getElementById('statPL');
+      if (costCards.length > 0) {
+        const diff = totalMktForCost - totalCostUsd;
+        plEl.textContent = `P/L: ${diff >= 0 ? '+' : ''}${formatPrice(diff)}`;
+        plEl.className = `text-[11px] mt-0.5 font-semibold ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      } else {
+        plEl.textContent = 'No cost data';
+        plEl.className = 'text-[11px] text-emerald-300/80 mt-0.5';
+      }
+    }
+
+    function renderSetShelf() {
+      const shelf = document.getElementById('setShelf');
+      const setNames = [...new Set(cards.map(c => c.setName))];
+      if (setNames.length === 0) {
+        shelf.innerHTML = `<div class="text-xs text-emerald-400/70">No sets yet. Tap + Browse Set to start!</div>`;
+        return;
+      }
+      shelf.innerHTML = setNames.map(name => {
+        const items = cards.filter(c => c.setName === name);
+        const owned = items.filter(c => c.owned).length;
+        const pct = Math.round((owned / items.length) * 100);
+        const valUsd = items.filter(c => c.owned).reduce((s, c) => s + Number(c.marketUsd || 0), 0);
+        const meta = SET_CATALOG.find(s => s.name === name) || { code: 'SET', year: '2026', gradient: 'from-emerald-700 to-obsidian-950' };
+        const active = prefs.activeSetFilter === name;
+        return `
+          <div onclick="filterBySet('${name.replace(/'/g, "\\'")}')" class="pack-card cursor-pointer shrink-0 w-44 rounded-xl border ${active ? 'border-gold-400 ring-1 ring-gold-400/40' : 'border-emerald-800/80'} bg-gradient-to-br ${meta.gradient} p-3 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-[10px] font-bold">
+              <span class="px-1.5 py-0.5 rounded bg-black/40 text-gold-300">${meta.code}</span>
+              <span class="text-white/80">${meta.year}</span>
+            </div>
+            <div class="my-2">
+              <p class="text-xs font-extrabold text-white truncate">${name}</p>
+              <p class="text-[10px] text-emerald-100/80">${owned}/${items.length} owned • ${formatPrice(valUsd)}</p>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="h-1.5 flex-1 rounded-full bg-black/40 overflow-hidden">
+                <div class="h-full bg-gold-400" style="width:${pct}%"></div>
+              </div>
+              <a href="${OFFICIAL_EXPANSIONS_URL}" target="_blank" onclick="event.stopPropagation()" class="text-[10px] text-gold-300 hover:underline font-bold">↗</a>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function filterBySet(name) {
+      prefs.activeSetFilter = prefs.activeSetFilter === name ? 'all' : name;
+      saveState();
+      const badge = document.getElementById('activeSetBadge');
+      if (prefs.activeSetFilter !== 'all') {
+        badge.textContent = `Set: ${prefs.activeSetFilter} ×`;
+        badge.classList.remove('hidden');
+        badge.onclick = () => filterBySet(prefs.activeSetFilter);
+      } else {
+        badge.classList.add('hidden');
+      }
+      renderSetShelf();
+      renderCollection();
+    }
+
+    function renderBreakdownAndRarityOptions() {
+      const raritySel = document.getElementById('rarityFilter');
+      const curRarity = raritySel.value;
+      const rarities = [...new Set(cards.map(c => c.rarity || 'Unknown'))].sort();
+      raritySel.innerHTML = `<option value="all">All Rarities</option>` + rarities.map(r => `<option value="${r}">${r}</option>`).join('');
+      if (rarities.includes(curRarity)) raritySel.value = curRarity;
+
+      const pills = document.getElementById('breakdownPills');
+      const types = ['Pokémon', 'Trainer', 'Energy'];
+      const typeHtml = types.map(t => {
+        const list = cards.filter(c => (c.cardType || 'Pokémon') === t);
+        if (!list.length) return '';
+        const own = list.filter(c => c.owned).length;
+        return `<button onclick="quickFilterType('${t}')" class="px-2.5 py-1 rounded-full border border-emerald-700 bg-emerald-950 text-[11px] font-semibold text-emerald-200 hover:border-gold-400">${t}: <span class="text-gold-300">${own}/${list.length}</span></button>`;
+      }).join('');
+      const rarHtml = rarities.map(r => {
+        const list = cards.filter(c => (c.rarity || 'Unknown') === r);
+        const own = list.filter(c => c.owned).length;
+        return `<button onclick="quickFilterRarity('${r.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-full border border-emerald-800/80 bg-obsidian-950 text-[11px] text-emerald-100/90 hover:border-gold-400">${r}: <span class="text-emerald-400 font-bold">${own}/${list.length}</span></button>`;
+      }).join('');
+      pills.innerHTML = typeHtml + rarHtml;
+    }
+
+    function quickFilterType(t) {
+      document.getElementById('typeFilter').value = t;
+      renderCollection();
+    }
+    function quickFilterRarity(r) {
+      document.getElementById('rarityFilter').value = r;
+      renderCollection();
+    }
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('statusFilter').value = 'all';
+      document.getElementById('typeFilter').value = 'all';
+      document.getElementById('rarityFilter').value = 'all';
+      document.getElementById('groupBySelect').value = 'none';
+      prefs.activeSetFilter = 'all';
+      document.getElementById('activeSetBadge').classList.add('hidden');
+      renderSetShelf();
+      renderCollection();
+    }
+
+    function getFilteredCards() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const status = document.getElementById('statusFilter').value;
+      const type = document.getElementById('typeFilter').value;
+      const rarity = document.getElementById('rarityFilter').value;
+      return cards.filter(c => {
+        if (prefs.activeSetFilter !== 'all' && c.setName !== prefs.activeSetFilter) return false;
+        if (status === 'owned' && !c.owned) return false;
+        if (status === 'missing' && c.owned) return false;
+        if (type !== 'all' && (c.cardType || 'Pokémon') !== type) return false;
+        if (rarity !== 'all' && (c.rarity || 'Unknown') !== rarity) return false;
+        if (q) {
+          const hay = `${c.name} ${c.setName} ${c.number} ${c.rarity} ${c.cardType} ${c.subtype}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function cardTileHtml(c) {
+      const img = c.image || cardPlaceholder(c.name);
+      return `
+        <div class="card-binder-item rounded-2xl border ${c.owned ? 'border-emerald-600/70 bg-obsidian-900' : 'border-emerald-950 bg-obsidian-950/80'} overflow-hidden flex flex-col">
+          <div onclick="openCardDetail('${c.id}')" class="relative cursor-pointer p-2 pb-1">
+            <img src="${img}" onerror="this.src='${cardPlaceholder(c.name)}'" alt="${c.name}" class="w-full aspect-[2.5/3.5] object-contain rounded-lg bg-black/30 ${c.owned ? '' : 'card-unowned-img'}" />
+            <span class="absolute top-3 left-3 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-black/75 text-gold-300 border border-gold-500/30">${formatPrice(c.marketUsd)}</span>
+            ${c.owned && c.qty > 1 ? `<span class="absolute top-3 right-3 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600 text-white">x${c.qty}</span>` : ''}
+          </div>
+          <div class="px-2.5 pb-2.5 pt-1 flex-1 flex flex-col justify-between gap-1.5">
+            <div onclick="openCardDetail('${c.id}')" class="cursor-pointer">
+              <p class="text-xs font-bold text-white truncate">${c.name}</p>
+              <p class="text-[10px] text-emerald-300/80 truncate">${c.setName} • #${c.number}</p>
+              <p class="text-[10px] text-gold-400/90 truncate">${c.rarity || 'Common'}</p>
+            </div>
+            <button onclick="toggleOwned('${c.id}')" class="w-full py-1.5 rounded-lg text-[11px] font-bold transition ${c.owned ? 'bg-emerald-600/25 border border-emerald-500/60 text-emerald-300 hover:bg-emerald-600/40' : 'bg-obsidian-800 border border-emerald-900 text-emerald-400/70 hover:text-white'}">
+              ${c.owned ? '✓ Owned' : '+ Mark Owned'}
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function cardListHtml(items) {
+      return `
+        <div class="overflow-x-auto rounded-2xl border border-emerald-900/80 bg-obsidian-900">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-obsidian-950 text-emerald-400/80 text-[10px] uppercase tracking-wider">
+              <tr>
+                <th class="px-3 py-2.5">Card</th>
+                <th class="px-3 py-2.5">Set</th>
+                <th class="px-3 py-2.5">Type</th>
+                <th class="px-3 py-2.5">Rarity</th>
+                <th class="px-3 py-2.5 text-right">Market</th>
+                <th class="px-3 py-2.5 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-emerald-900/50">
+              ${items.map(c => `
+                <tr class="hover:bg-obsidian-800/70 transition">
+                  <td onclick="openCardDetail('${c.id}')" class="cursor-pointer px-3 py-2 font-bold text-white flex items-center gap-2">
+                    <img src="${c.image || cardPlaceholder(c.name)}" onerror="this.src='${cardPlaceholder(c.name)}'" class="w-8 h-11 rounded object-cover ${c.owned ? '' : 'card-unowned-img'}" />
+                    <div>
+                      <div>${c.name}</div>
+                      <div class="text-[10px] font-normal text-emerald-400/70">#${c.number}</div>
+                    </div>
+                  </td>
+                  <td class="px-3 py-2 text-emerald-200">${c.setName}</td>
+                  <td class="px-3 py-2 text-emerald-300/80">${c.cardType || 'Pokémon'}</td>
+                  <td class="px-3 py-2 text-gold-300/90">${c.rarity || 'Common'}</td>
+                  <td class="px-3 py-2 text-right font-bold text-gold-300">${formatPrice(c.marketUsd)}</td>
+                  <td class="px-3 py-2 text-center">
+                    <button onclick="toggleOwned('${c.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${c.owned ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/50' : 'bg-obsidian-950 text-rose-300 border border-rose-500/30'}">
+                      ${c.owned ? 'Owned' : 'Missing'}
+                    </button>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function renderCollection() {
+      const container = document.getElementById('collectionContainer');
+      const filtered = getFilteredCards();
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="rounded-2xl border border-emerald-900/70 bg-obsidian-900/70 p-10 text-center text-sm text-emerald-300/80">No cards match your current filters.</div>`;
+        return;
+      }
+
+      const groupBy = document.getElementById('groupBySelect').value;
+      if (groupBy === 'none') {
+        container.innerHTML = prefs.viewMode === 'grid'
+          ? `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">${filtered.map(cardTileHtml).join('')}</div>`
+          : cardListHtml(filtered);
+        return;
+      }
+
+      const groups = {};
+      filtered.forEach(c => {
+        const key = groupBy === 'set' ? c.setName : groupBy === 'cardType' ? (c.cardType || 'Pokémon') : (c.rarity || 'Unknown');
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(c);
+      });
+
+      container.innerHTML = Object.entries(groups).map(([label, items]) => {
+        const own = items.filter(i => i.owned).length;
+        const pct = Math.round((own / items.length) * 100);
+        return `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between border-b border-emerald-800/80 pb-1.5">
+              <h3 class="text-sm font-extrabold text-gold-300">${label}</h3>
+              <span class="text-[11px] text-emerald-300 font-semibold">${own}/${items.length} (${pct}%)</span>
+            </div>
+            ${prefs.viewMode === 'grid'
+              ? `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">${items.map(cardTileHtml).join('')}</div>`
+              : cardListHtml(items)}
+          </div>`;
+      }).join('');
+    }
+
+    function toggleOwned(id) {
+      const card = cards.find(c => c.id === id);
+      if (!card) return;
+      card.owned = !card.owned;
+      card.qty = card.owned ? Math.max(1, card.qty || 1) : 0;
+      saveState();
+      renderAll();
+    }
+
+    function openCardDetail(id) {
+      const c = cards.find(x => x.id === id);
+      if (!c) return;
+      selectedCardId = id;
+      document.getElementById('detailName').textContent = c.name;
+      document.getElementById('detailMeta').textContent = `${c.setName} • #${c.number}`;
+      document.getElementById('detailImg').src = c.image || cardPlaceholder(c.name);
+      document.getElementById('detailQty').value = c.qty || (c.owned ? 1 : 0);
+      document.getElementById('detailVariant').value = c.variant || 'Normal';
+      document.getElementById('detailCardType').value = c.cardType || 'Pokémon';
+      document.getElementById('detailSubtype').value = c.subtype || '';
+      document.getElementById('detailRarity').value = c.rarity || 'Common';
+      document.getElementById('detailMarketUsd').value = c.marketUsd ?? 0;
+      document.getElementById('detailPaidUsd').value = c.paidUsd ?? '';
+      document.getElementById('detailNotes').value = c.notes || '';
+      updateDetailOwnedBtn(c.owned);
+      openModal('detailModal');
+    }
+
+    function updateDetailOwnedBtn(owned) {
+      const btn = document.getElementById('detailToggleOwned');
+      btn.textContent = owned ? '✓ Owned' : '+ Mark Owned';
+      btn.className = owned
+        ? 'flex-1 py-2 rounded-xl font-bold text-xs bg-emerald-600 text-white'
+        : 'flex-1 py-2 rounded-xl font-bold text-xs bg-obsidian-800 border border-emerald-700 text-emerald-200';
+    }
+
+    function toggleDetailOwned() {
+      const c = cards.find(x => x.id === selectedCardId);
+      if (!c) return;
+      c.owned = !c.owned;
+      c.qty = c.owned ? Math.max(1, Number(document.getElementById('detailQty').value) || 1) : 0;
+      document.getElementById('detailQty').value = c.qty;
+      updateDetailOwnedBtn(c.owned);
+      saveState();
+      renderAll();
+    }
+
+    function saveDetailCard() {
+      const c = cards.find(x => x.id === selectedCardId);
+      if (!c) return;
+      c.qty = Number(document.getElementById('detailQty').value || 0);
+      c.owned = c.qty > 0;
+      c.variant = document.getElementById('detailVariant').value;
+      c.cardType = document.getElementById('detailCardType').value;
+      c.subtype = document.getElementById('detailSubtype').value.trim();
+      c.rarity = document.getElementById('detailRarity').value.trim() || 'Common';
+      c.marketUsd = parseFloat(document.getElementById('detailMarketUsd').value) || 0;
+      const paidRaw = document.getElementById('detailPaidUsd').value;
+      c.paidUsd = paidRaw === '' ? null : parseFloat(paidRaw);
+      c.notes = document.getElementById('detailNotes').value.trim();
+      saveState();
+      closeModal('detailModal');
+      renderAll();
+    }
+
+    function deleteDetailCard() {
+      cards = cards.filter(x => x.id !== selectedCardId);
+      saveState();
+      closeModal('detailModal');
+      renderAll();
+    }
+
+    function addCustomCard() {
+      const name = document.getElementById('cName').value.trim();
+      if (!name) return alert('Please enter a card name.');
+      const setName = document.getElementById('cSet').value.trim() || 'Custom Set';
+      const number = document.getElementById('cNumber').value.trim() || '001';
+      const cardType = document.getElementById('cType').value;
+      const subtype = document.getElementById('cSubtype').value.trim();
+      const rarity = document.getElementById('cRarity').value.trim() || 'Common';
+      const marketUsd = parseFloat(document.getElementById('cPriceUsd').value) || 0;
+      const imageUrl = document.getElementById('cImageUrl').value.trim();
+      const owned = document.getElementById('cOwned').checked;
+      const fileInput = document.getElementById('cImageFile');
+
+      const finish = (imgSrc) => {
+        cards.unshift({
+          id: 'custom-' + Date.now(),
+          name, setId: 'custom', setName, number, cardType, subtype, rarity,
+          variant: 'Normal', image: imgSrc || cardPlaceholder(name),
+          owned, qty: owned ? 1 : 0, marketUsd, paidUsd: null, notes: ''
+        });
+        saveState();
+        closeModal('customModal');
+        document.getElementById('cName').value = '';
+        document.getElementById('cImageUrl').value = '';
+        fileInput.value = '';
+        renderAll();
+      };
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => finish(e.target.result);
+        reader.readAsDataURL(fileInput.files[0]);
+      } else {
+        finish(imageUrl);
+      }
+    }
+
+    function populateBrowseModal() {
+      const sel = document.getElementById('browseSetSelect');
+      sel.innerHTML = SET_CATALOG.map(s => `<option value="${s.id}">${s.name} (${s.year})${s.preRelease ? ' • PRE-RELEASE' : ''}</option>`).join('');
+
+      const fp = document.getElementById('featuredPacks');
+      fp.innerHTML = SET_CATALOG.slice(0, 8).map(s => `
+        <button onclick="selectAndFetchSet('${s.id}')" class="pack-card shrink-0 w-36 text-left rounded-xl border border-emerald-700/70 bg-gradient-to-br ${s.gradient} p-2.5">
+          <div class="flex items-center justify-between text-[9px] font-bold">
+            <span class="px-1.5 py-0.5 rounded bg-black/40 text-gold-300">${s.code}</span>
+            <span class="text-white/80">${s.year}</span>
+          </div>
+          <p class="mt-2 text-xs font-extrabold text-white truncate">${s.name}</p>
+          <p class="text-[10px] ${s.accent} truncate">${s.preRelease ? 'PRE-RELEASE' : (s.jp || s.era)}</p>
+        </button>`).join('');
+    }
+
+    function selectAndFetchSet(setId) {
+      document.getElementById('browseSetSelect').value = setId;
+      document.getElementById('browseSearchInput').value = '';
+      fetchCardsFromApi();
+    }
+
+    async function fetchCardsFromApi() {
+      const setId = document.getElementById('browseSetSelect').value;
+      const query = document.getElementById('browseSearchInput').value.trim();
+      const setMeta = SET_CATALOG.find(s => s.id === setId) || SET_CATALOG[0];
+      const statusEl = document.getElementById('browseStatus');
+      const resultsEl = document.getElementById('browseResults');
+
+      statusEl.textContent = 'Loading from TCGdex API...';
+      resultsEl.innerHTML = '';
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+
+      try {
+        let items = [];
+        if (query) {
+          const res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(query)}`, { signal: controller.signal });
+          if (!res.ok) throw new Error('API error');
+          const data = await res.json();
+          items = (Array.isArray(data) ? data : []).slice(0, 24).map(c => ({
+            id: c.id,
+            name: c.name,
+            number: c.localId || '?',
+            setName: query ? 'Search Result' : setMeta.name,
+            image: c.image ? `${c.image}/low.webp` : cardPlaceholder(c.name, setMeta.code),
+            rarity: 'Unknown',
+            cardType: 'Pokémon',
+            marketUsd: 5.0
+          }));
+        } else {
+          const tId = setMeta.tcgdexId || setMeta.id;
+          const res = await fetch(`https://api.tcgdex.net/v2/en/sets/${encodeURIComponent(tId)}`, { signal: controller.signal });
+          if (!res.ok) throw new Error('Not indexed yet');
+          const data = await res.json();
+          items = (data.cards || []).slice(0, 30).map(c => ({
+            id: c.id,
+            name: c.name,
+            number: c.localId || '?',
+            setName: data.name || setMeta.name,
+            image: c.image ? `${c.image}/low.webp` : cardPlaceholder(c.name, setMeta.code),
+            rarity: 'Common',
+            cardType: 'Pokémon',
+            marketUsd: 3.0
+          }));
+        }
+        clearTimeout(timer);
+        if (!items.length) throw new Error('Empty');
+        statusEl.textContent = `Showing ${items.length} cards from TCGdex.`;
+        renderBrowseItems(items, setMeta.id);
+      } catch {
+        clearTimeout(timer);
+        const fallback = FALLBACK_PREVIEWS[setId] || [
+          { id: `${setId}-001`, name: `${setMeta.name} Chase ex`, number: '001/120', rarity: 'Special Illustration Rare', cardType: 'Pokémon', subtype: 'Darkness', marketUsd: 65 },
+          { id: `${setId}-025`, name: `${setMeta.name} Starter`, number: '025/120', rarity: 'Common', cardType: 'Pokémon', subtype: 'Fire', marketUsd: 1.5 }
+        ];
+        statusEl.textContent = `Preview Mode: ${setMeta.name} is not indexed on TCGdex yet or you are offline.`;
+        renderBrowseItems(fallback.map(f => ({
+          ...f,
+          setName: setMeta.name,
+          image: cardPlaceholder(f.name, setMeta.code)
+        })), setId);
+      }
+    }
+
+    function renderBrowseItems(items, setId) {
+      const resultsEl = document.getElementById('browseResults');
+      resultsEl.innerHTML = items.map(item => {
+        const exists = cards.some(c => c.id === item.id);
+        const payload = encodeURIComponent(JSON.stringify({ ...item, setId }));
+        return `
+          <div class="rounded-xl border border-emerald-800 bg-obsidian-950 p-2 flex flex-col justify-between gap-2">
+            <div>
+              <img src="${item.image}" onerror="this.src='${cardPlaceholder(item.name)}'" class="w-full aspect-[2.5/3.5] object-contain rounded-lg bg-black/30 mb-1.5" />
+              <p class="text-[11px] font-bold text-white truncate">${item.name}</p>
+              <p class="text-[10px] text-emerald-400/80">#${item.number} • ${item.rarity || 'Common'}</p>
+            </div>
+            <button onclick="addCardFromBrowse('${payload}', this)" ${exists ? 'disabled' : ''} class="w-full py-1.5 rounded-lg text-[10px] font-bold ${exists ? 'bg-obsidian-800 text-emerald-400' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">
+              ${exists ? '✓ In Binder' : '+ Add Card'}
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    function addCardFromBrowse(encoded, btn) {
+      const item = JSON.parse(decodeURIComponent(encoded));
+      if (cards.some(c => c.id === item.id)) return;
+      cards.unshift({
+        id: item.id,
+        name: item.name,
+        setId: item.setId || 'api',
+        setName: item.setName || 'Unknown Set',
+        number: item.number || '?',
+        cardType: item.cardType || 'Pokémon',
+        subtype: item.subtype || '',
+        rarity: item.rarity || 'Common',
+        variant: 'Normal',
+        image: item.image,
+        owned: false,
+        qty: 0,
+        marketUsd: Number(item.marketUsd || 0),
+        paidUsd: null,
+        notes: ''
+      });
+      saveState();
+      btn.textContent = '✓ In Binder';
+      btn.disabled = true;
+      btn.className = 'w-full py-1.5 rounded-lg text-[10px] font-bold bg-obsidian-800 text-emerald-400';
+      renderAll();
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify({ cards, prefs }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ptcg-vault-backup.json';
+      a.click();
+    }
+
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.cards)) cards = data.cards;
+          if (data.prefs) prefs = { ...prefs, ...data.prefs };
+          saveState();
+          renderAll();
+          alert('Collection imported successfully!');
+        } catch {
+          alert('Invalid backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function setupPWA() {
+      const iconSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='108' fill='#022c22'/><circle cx='256' cy='256' r='170' fill='none' stroke='#eab308' stroke-width='26'/><path d='M86 256h340' stroke='#10b981' stroke-width='26'/><circle cx='256' cy='256' r='54' fill='#022c22' stroke='#eab308' stroke-width='26'/></svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+      const manifest = {
+        name: 'PTCG Vault — Collection Checklist',
+        short_name: 'PTCG Vault',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#040a08',
+        theme_color: '#022c22',
+        icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }, { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }]
+      };
+      const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(mBlob);
+      document.head.appendChild(link);
+
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      document.getElementById('pwaModeBadge').textContent = isStandalone ? 'Mode: Installed (Standalone)' : 'Mode: Browser';
+
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferredPrompt = e;
+        document.getElementById('installBtn').classList.remove('hidden');
+        document.getElementById('installBanner').classList.remove('hidden');
+        document.getElementById('modalInstallBtn').classList.remove('hidden');
+      });
+
+      if ('serviceWorker' in navigator) {
+        try {
+          const swCode = `self.addEventListener('install', e => self.skipWaiting()); self.addEventListener('fetch', e => {});`;
+          const swBlob = new Blob([swCode], { type: 'text/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        } catch {}
+      }
+    }
+
+    function triggerInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => {
+          deferredPrompt = null;
+          document.getElementById('installBtn').classList.add('hidden');
+          document.getElementById('installBanner').classList.add('hidden');
+          document.getElementById('modalInstallBtn').classList.add('hidden');
+        });
+      } else {
+        openModal('installModal');
+      }
+    }
+
+    function dismissInstallBanner() {
+      document.getElementById('installBanner').classList.add('hidden');
+    }
+
+    function renderAll() {
+      renderStats();
+      renderSetShelf();
+      renderBreakdownAndRarityOptions();
+      renderCollection();
+    }
+
+    loadState();
+    updateHeaderControls();
+    populateBrowseModal();
+    renderAll();
+    setupPWA();
+  </script>
+</body>
+</html>
