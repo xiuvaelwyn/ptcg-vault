@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="PTCG Vault" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23022c22'/%3E%3Ccircle cx='96' cy='96' r='64' fill='none' stroke='%23eab308' stroke-width='10'/%3E%3Cpath d='M32 96h128' stroke='%2310b981' stroke-width='10'/%3E%3Ccircle cx='96' cy='96' r='20' fill='%23022c22' stroke='%23eab308' stroke-width='10'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
+<script>
     tailwind.config = {
       theme: {
         extend: {
@@ -121,11 +121,21 @@
         <button onclick="openModal('installModal')" class="px-2.5 py-1.5 rounded-lg border border-emerald-700 bg-obsidian-900 text-emerald-200 text-xs font-semibold hover:border-gold-400/60 transition">
           Install
         </button>
+        <button onclick="openSnapModal()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-gold-500 to-amber-400 hover:from-gold-400 hover:to-amber-300 text-obsidian-950 text-xs font-extrabold transition shadow flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          <span>Snap</span>
+        </button>
         <button onclick="openModal('browseModal')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow">
           + Browse Set
         </button>
         <button onclick="openModal('customModal')" class="px-3 py-1.5 rounded-lg border border-gold-500/50 bg-gold-500/10 hover:bg-gold-500/20 text-gold-300 text-xs font-bold transition">
           + Custom
+        </button>
+        <button id="authHeaderBtn" onclick="handleAuthHeaderClick()" class="px-2.5 py-1.5 rounded-lg border border-emerald-700 bg-obsidian-900 text-emerald-200 text-xs font-semibold hover:border-gold-400/60 transition">
+          Sign In
         </button>
       </div>
     </div>
@@ -221,7 +231,9 @@
           <button id="btnViewList" onclick="setViewMode('list')" class="px-2.5 py-1 rounded-lg text-xs font-semibold">List View</button>
           <span id="activeSetBadge" class="hidden ml-2 px-2 py-0.5 rounded-full bg-gold-500/20 border border-gold-500/40 text-gold-300 text-[11px] font-semibold"></span>
         </div>
-        <div class="flex items-center gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button id="btnSelectMode" onclick="toggleSelectMode()" class="px-2.5 py-1 rounded-lg border border-emerald-800 bg-obsidian-950 text-emerald-200 hover:border-gold-400/60 transition">Select Cards</button>
+          <button onclick="openAllSetsModal()" class="px-2.5 py-1 rounded-lg border border-gold-500/50 bg-gold-500/10 text-gold-300 font-semibold hover:bg-gold-500/20 transition">All Sets</button>
           <button onclick="exportData()" class="px-2.5 py-1 rounded-lg border border-emerald-800 bg-obsidian-950 text-emerald-200 hover:border-gold-400/60 transition">Export JSON</button>
           <label class="cursor-pointer px-2.5 py-1 rounded-lg border border-emerald-800 bg-obsidian-950 text-emerald-200 hover:border-gold-400/60 transition">
             Import JSON
@@ -400,6 +412,163 @@
     </div>
   </div>
 
+
+
+  <!-- Snap & Collect Modal -->
+  <div id="snapModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl border border-gold-500/60 bg-obsidian-900 p-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white flex items-center gap-1.5">
+            <span class="text-gold-400">Snap &amp; Collect</span>
+          </h3>
+          <p class="text-[11px] text-emerald-300/80">Take a photo of your card, match its details, and add it straight to your binder.</p>
+        </div>
+        <button onclick="closeModal('snapModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200 hover:bg-obsidian-700">&times;</button>
+      </div>
+
+      <!-- Camera / Upload Controls -->
+      <div class="grid grid-cols-2 gap-2.5 mb-3">
+        <label class="cursor-pointer flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-xs shadow transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          <span>Open Camera</span>
+          <input id="snapCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleSnapImage(event)" />
+        </label>
+        <label class="cursor-pointer flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-emerald-700 bg-obsidian-950 hover:border-gold-400/70 text-emerald-100 font-bold text-xs transition">
+          <svg class="w-4 h-4 text-gold-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+          <span>Upload Photo</span>
+          <input id="snapGalleryInput" type="file" accept="image/*" class="hidden" onchange="handleSnapImage(event)" />
+        </label>
+      </div>
+
+      <!-- Preview Area -->
+      <div id="snapPreviewWrap" class="mb-3 rounded-xl border border-dashed border-emerald-700/80 bg-obsidian-950/90 p-3 flex flex-col items-center justify-center min-h-[150px] text-center">
+        <img id="snapPreviewImg" src="" alt="Card preview" class="hidden max-h-56 rounded-lg border border-gold-500/40 shadow-lg object-contain" />
+        <div id="snapPreviewPlaceholder" class="space-y-1 text-emerald-400/70">
+          <svg class="w-9 h-9 mx-auto text-emerald-500/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="5" y="2" width="14" height="20" rx="2"/>
+            <circle cx="12" cy="11" r="3"/>
+          </svg>
+          <p class="text-xs font-semibold">No card photo yet</p>
+          <p class="text-[10px]">Tap Open Camera or Upload Photo above</p>
+        </div>
+        <button id="snapClearImgBtn" type="button" onclick="clearSnapImage()" class="hidden mt-2 text-[10px] text-rose-300 hover:underline">Remove photo</button>
+      </div>
+
+      <!-- Quick Match via TCGdex -->
+      <div class="mb-3 rounded-xl border border-emerald-800/80 bg-obsidian-950/70 p-2.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <p class="text-[10px] uppercase tracking-wider font-bold text-gold-300">Quick Match (Optional)</p>
+          <span class="text-[10px] text-emerald-400/70">TCGdex API</span>
+        </div>
+        <div class="flex gap-2">
+          <input id="snapMatchQuery" type="text" placeholder="Type card name (e.g. Rayquaza, Gengar)..." class="flex-1 rounded-lg border border-emerald-800 bg-obsidian-900 px-2.5 py-1.5 text-xs text-white focus:border-gold-400 focus:outline-none" />
+          <button type="button" onclick="searchSnapMatch()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0">Match</button>
+        </div>
+        <div id="snapMatchStatus" class="hidden text-[10px] text-emerald-300"></div>
+        <div id="snapMatchResults" class="hidden flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Card Details Form -->
+      <div class="space-y-2.5 text-xs">
+        <input id="sName" type="text" placeholder="Card Name (e.g. Mega Rayquaza ex)" class="w-full rounded-lg border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white focus:border-gold-400 focus:outline-none" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="sSet" type="text" placeholder="Set Name" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white focus:border-gold-400 focus:outline-none" />
+          <input id="sNumber" type="text" placeholder="Number (e.g. 084/103)" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white focus:border-gold-400 focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="sType" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white focus:border-gold-400 focus:outline-none">
+            <option value="Pokémon">Pokémon</option>
+            <option value="Trainer">Trainer</option>
+            <option value="Energy">Energy</option>
+          </select>
+          <input id="sRarity" type="text" placeholder="Rarity (e.g. Ultra Rare)" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white focus:border-gold-400 focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <input id="sPriceUsd" type="number" step="0.01" min="0" placeholder="Est. USD" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-2.5 py-2 text-gold-300 font-bold focus:border-gold-400 focus:outline-none" />
+          <input id="sQty" type="number" min="1" value="1" placeholder="Qty" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-2.5 py-2 text-white focus:border-gold-400 focus:outline-none" />
+          <select id="sVariant" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-2 py-2 text-white focus:border-gold-400 focus:outline-none">
+            <option value="Normal">Normal</option>
+            <option value="Holofoil">Holofoil</option>
+            <option value="Reverse Holo">Reverse</option>
+            <option value="Special Illustration Rare">SIR / Alt</option>
+          </select>
+        </div>
+        <label class="flex items-center gap-2 text-emerald-100">
+          <input id="sOwned" type="checkbox" checked class="rounded accent-emerald-500" />
+          Mark as <span class="font-bold text-emerald-400">Owned</span> immediately
+        </label>
+        <button onclick="saveSnappedCard()" class="w-full py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-extrabold text-xs shadow transition">
+          Save Snapped Card to Binder
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth Modal (Local GitHub Pages Account) -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl border border-emerald-700/70 bg-obsidian-900 p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 id="authTitle" class="text-base font-extrabold text-white">Log In — PTCG Vault</h3>
+          <p class="text-[11px] text-emerald-300/80">Local GitHub Pages account (saved per browser/device)</p>
+        </div>
+        <button onclick="closeModal('authModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200">&times;</button>
+      </div>
+      <div class="flex rounded-xl border border-emerald-800 bg-obsidian-950 p-1 text-xs mb-3">
+        <button id="tabLogin" onclick="switchAuthTab('login')" class="flex-1 py-1.5 rounded-lg font-bold bg-emerald-600 text-white">Log In</button>
+        <button id="tabSignup" onclick="switchAuthTab('signup')" class="flex-1 py-1.5 rounded-lg font-semibold text-emerald-300">Sign Up</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <input id="authUsername" type="text" placeholder="Username (e.g. xiuvaelwyn)" class="w-full rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white focus:border-gold-400 focus:outline-none" />
+        <input id="authPassword" type="password" placeholder="Password (min 4 chars)" class="w-full rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white focus:border-gold-400 focus:outline-none" />
+        <p id="authError" class="hidden text-[11px] text-rose-400 font-semibold"></p>
+        <button id="authSubmitBtn" onclick="submitAuth()" class="w-full py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-extrabold transition">Log In</button>
+      </div>
+    </div>
+  </div>
+
+<!-- Multi-Select Bulk Action Bar -->
+  <div id="bulkActionBar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-2xl rounded-2xl border border-gold-400/60 bg-obsidian-950/95 backdrop-blur-md px-4 py-3 shadow-2xl flex flex-wrap items-center justify-between gap-2">
+    <div class="text-xs font-bold text-white">
+      <span id="selectedCount" class="text-gold-300">0</span> selected
+      <button onclick="selectAllVisible()" class="ml-2 text-[11px] text-emerald-300 underline">Select All</button>
+      <button onclick="clearSelection()" class="ml-2 text-[11px] text-emerald-400/70 underline">Clear</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+      <button onclick="bulkSetOwned(true)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white">✓ Owned</button>
+      <button onclick="bulkSetOwned(false)" class="px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-emerald-700 text-emerald-200">Missing</button>
+      <button onclick="bulkChangeType()" class="px-2.5 py-1.5 rounded-lg border border-emerald-700 bg-obsidian-900 text-emerald-200">Type</button>
+      <button onclick="bulkDelete()" class="px-2.5 py-1.5 rounded-lg border border-rose-500/50 bg-rose-500/15 text-rose-300">Delete</button>
+      <button onclick="toggleSelectMode(false)" class="px-2 py-1.5 rounded-lg text-emerald-400 hover:text-white">&times;</button>
+    </div>
+  </div>
+<!-- All Sets Directory Modal -->
+  <div id="allSetsModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl border border-emerald-700/70 bg-obsidian-900 p-5 shadow-2xl overflow-hidden">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">All Sets Directory</h3>
+          <p class="text-[11px] text-emerald-300/80">Tap a set to filter your binder, load via TCGdex, or open the official expansion page.</p>
+        </div>
+        <button onclick="closeModal('allSetsModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200 shrink-0">&times;</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <input id="allSetsSearch" type="text" placeholder="Filter sets (e.g. Flowing Fists, 151, Base Set)..." oninput="renderAllSetsDirectory()" class="flex-1 min-w-[200px] rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-xs text-white focus:border-gold-400 focus:outline-none" />
+        <select id="allSetsEraFilter" onchange="renderAllSetsDirectory()" class="rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-xs text-emerald-100 focus:border-gold-400 focus:outline-none">
+          <option value="all">All Eras</option>
+        </select>
+      </div>
+      <div id="allSetsGrid" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 pr-1"></div>
+    </div>
+  </div>
   <script>
     const STORAGE_KEY = 'ptcg_vault_v3';
     const PREF_KEY = 'ptcg_vault_prefs_v3';
@@ -456,25 +625,432 @@
     let cards = [];
     let prefs = { currency: 'MYR', fxRate: 4.45, viewMode: 'grid', activeSetFilter: 'all' };
     let selectedCardId = null;
+    let selectMode = false;
+    let selectedIds = new Set();
+
+    function toggleSelectMode(forceState) {
+      selectMode = typeof forceState === 'boolean' ? forceState : !selectMode;
+      if (!selectMode) selectedIds.clear();
+      const btn = document.getElementById('btnSelectMode');
+      if (btn) {
+        btn.className = selectMode
+          ? 'px-2.5 py-1 rounded-lg bg-gold-500 text-obsidian-950 font-bold transition'
+          : 'px-2.5 py-1 rounded-lg border border-emerald-800 bg-obsidian-950 text-emerald-200 hover:border-gold-400/60 transition';
+        btn.textContent = selectMode ? 'Done Selecting' : 'Select Cards';
+      }
+      updateBulkBar();
+      renderCollection();
+    }
+
+    function toggleCardSelection(id) {
+      if (selectedIds.has(id)) selectedIds.delete(id);
+      else selectedIds.add(id);
+      updateBulkBar();
+      renderCollection();
+    }
+
+    function selectAllVisible() {
+      const visible = getFilteredCards();
+      visible.forEach(c => selectedIds.add(c.id));
+      updateBulkBar();
+      renderCollection();
+    }
+
+    function clearSelection() {
+      selectedIds.clear();
+      updateBulkBar();
+      renderCollection();
+    }
+
+    function updateBulkBar() {
+      const bar = document.getElementById('bulkActionBar');
+      const countEl = document.getElementById('selectedCount');
+      if (!bar || !countEl) return;
+      countEl.textContent = selectedIds.size;
+      if (selectMode) bar.classList.remove('hidden');
+      else bar.classList.add('hidden');
+    }
+
+    function bulkSetOwned(owned) {
+      if (!selectedIds.size) return;
+      cards.forEach(c => {
+        if (selectedIds.has(c.id)) {
+          c.owned = owned;
+          c.qty = owned ? Math.max(1, c.qty || 1) : 0;
+        }
+      });
+      saveState();
+      renderAll();
+      updateBulkBar();
+    }
+
+    function bulkChangeType() {
+      if (!selectedIds.size) return;
+      const choice = prompt('Enter new Card Type (Pokémon, Trainer, or Energy):', 'Pokémon');
+      if (!choice) return;
+      const normalized = ['Pokémon', 'Trainer', 'Energy'].find(t => t.toLowerCase() === choice.trim().toLowerCase());
+      if (!normalized) return alert('Invalid type. Use Pokémon, Trainer, or Energy.');
+      cards.forEach(c => {
+        if (selectedIds.has(c.id)) c.cardType = normalized;
+      });
+      saveState();
+      renderAll();
+    }
+
+    function bulkDelete() {
+      if (!selectedIds.size) return;
+      if (!confirm(`Delete ${selectedIds.size} selected card(s)?`)) return;
+      cards = cards.filter(c => !selectedIds.has(c.id));
+      selectedIds.clear();
+      saveState();
+      renderAll();
+      updateBulkBar();
+    }
+
+    function openAllSetsModal() {
+      const eraSel = document.getElementById('allSetsEraFilter');
+      const eras = [...new Set(SET_CATALOG.map(s => s.era))];
+      eraSel.innerHTML = `<option value="all">All Eras</option>` + eras.map(e => `<option value="${e}">${e}</option>`).join('');
+      document.getElementById('allSetsSearch').value = '';
+      renderAllSetsDirectory();
+      openModal('allSetsModal');
+    }
+
+    function renderAllSetsDirectory() {
+      const q = (document.getElementById('allSetsSearch')?.value || '').trim().toLowerCase();
+      const era = document.getElementById('allSetsEraFilter')?.value || 'all';
+      const grid = document.getElementById('allSetsGrid');
+      const filtered = SET_CATALOG.filter(s => {
+        if (era !== 'all' && s.era !== era) return false;
+        if (q && !`${s.name} ${s.code} ${s.year} ${s.jp || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      grid.innerHTML = filtered.map(s => {
+        const ownedCount = cards.filter(c => c.setName === s.name && c.owned).length;
+        const totalCount = cards.filter(c => c.setName === s.name).length;
+        return `
+          <div class="pack-card rounded-xl border border-emerald-800/80 bg-gradient-to-br ${s.gradient} p-3 flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between text-[10px] font-bold">
+                <span class="px-1.5 py-0.5 rounded bg-black/40 text-gold-300">${s.code}</span>
+                <span class="text-white/80">${s.year}${s.preRelease ? ' • PRE' : ''}</span>
+              </div>
+              <p class="mt-1.5 text-sm font-extrabold text-white">${s.name}</p>
+              <p class="text-[10px] text-emerald-100/80">${s.era}</p>
+              <p class="text-[10px] ${s.accent} mt-0.5">${totalCount ? `${ownedCount}/${totalCount} in binder` : 'Not in binder yet'}</p>
+            </div>
+            <div class="flex items-center gap-1.5 text-[10px] font-bold">
+              <button onclick="filterFromAllSets('${s.name.replace(/'/g, "\'")}')" class="flex-1 py-1.5 rounded-lg bg-black/50 text-white hover:bg-black/70">Filter</button>
+              <button onclick="loadSetInBrowse('${s.id}')" class="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-500">Fetch</button>
+              <a href="${OFFICIAL_EXPANSIONS_URL}" target="_blank" rel="noopener noreferrer" class="px-2 py-1.5 rounded-lg bg-gold-500/20 text-gold-300">↗</a>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function filterFromAllSets(setName) {
+      prefs.activeSetFilter = setName;
+      saveState();
+      const badge = document.getElementById('activeSetBadge');
+      badge.textContent = `Set: ${setName} ×`;
+      badge.classList.remove('hidden');
+      badge.onclick = () => filterBySet(setName);
+      closeModal('allSetsModal');
+      renderSetShelf();
+      renderCollection();
+    }
+
+    function loadSetInBrowse(setId) {
+      closeModal('allSetsModal');
+      openModal('browseModal');
+      selectAndFetchSet(setId);
+    }
     let deferredPrompt = null;
 
-    function loadState() {
+
+    const AUTH_USERS_KEY = 'ptcg_vault_users_v1';
+    const AUTH_SESSION_KEY = 'ptcg_vault_session_v1';
+    let authMode = 'login';
+    let currentUser = null;
+
+    function simpleHash(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    }
+
+    function getUsers() {
+      try { return JSON.parse(localStorage.getItem(AUTH_USERS_KEY) || '{}'); } catch { return {}; }
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
+    }
+
+    function storageKeysForUser() {
+      if (!currentUser) return { cardsKey: STORAGE_KEY, prefsKey: PREF_KEY };
+      return {
+        cardsKey: `${STORAGE_KEY}_user_${currentUser}`,
+        prefsKey: `${PREF_KEY}_user_${currentUser}`
+      };
+    }
+
+    function updateAuthUI() {
+      const btn = document.getElementById('authHeaderBtn');
+      if (!btn) return;
+      if (currentUser) {
+        btn.textContent = `@${currentUser} • Out`;
+        btn.className = 'px-2.5 py-1.5 rounded-lg border border-gold-500/60 bg-gold-500/15 text-gold-300 text-xs font-bold hover:bg-gold-500/25 transition';
+      } else {
+        btn.textContent = 'Sign In';
+        btn.className = 'px-2.5 py-1.5 rounded-lg border border-emerald-700 bg-obsidian-900 text-emerald-200 text-xs font-semibold hover:border-gold-400/60 transition';
+      }
+    }
+
+    function handleAuthHeaderClick() {
+      if (currentUser) {
+        if (confirm(`Log out from @${currentUser}?`)) {
+          currentUser = null;
+          localStorage.removeItem(AUTH_SESSION_KEY);
+          loadState();
+          updateAuthUI();
+          renderAll();
+        }
+      } else {
+        switchAuthTab('login');
+        openModal('authModal');
+      }
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      const errEl = document.getElementById('authError');
+      errEl.classList.add('hidden');
+      document.getElementById('authTitle').textContent = mode === 'login' ? 'Log In — PTCG Vault' : 'Sign Up — PTCG Vault';
+      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Log In' : 'Create Account';
+      document.getElementById('tabLogin').className = mode === 'login' ? 'flex-1 py-1.5 rounded-lg font-bold bg-emerald-600 text-white' : 'flex-1 py-1.5 rounded-lg font-semibold text-emerald-300';
+      document.getElementById('tabSignup').className = mode === 'signup' ? 'flex-1 py-1.5 rounded-lg font-bold bg-emerald-600 text-white' : 'flex-1 py-1.5 rounded-lg font-semibold text-emerald-300';
+    }
+
+    function submitAuth() {
+      const username = (document.getElementById('authUsername').value || '').trim().toLowerCase();
+      const password = document.getElementById('authPassword').value || '';
+      const errEl = document.getElementById('authError');
+      errEl.classList.add('hidden');
+
+      if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+        errEl.textContent = 'Username: 3-20 letters, numbers, or underscore.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (password.length < 4) {
+        errEl.textContent = 'Password must be at least 4 characters.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const users = getUsers();
+      const hash = simpleHash(`${username}:${password}`);
+
+      if (authMode === 'signup') {
+        if (users[username]) {
+          errEl.textContent = 'Username already exists. Please log in.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        users[username] = { hash, createdAt: Date.now() };
+        saveUsers(users);
+        // Seed user vault from current binder
+        const uKeys = { cardsKey: `${STORAGE_KEY}_user_${username}`, prefsKey: `${PREF_KEY}_user_${username}` };
+        localStorage.setItem(uKeys.cardsKey, JSON.stringify(cards));
+        localStorage.setItem(uKeys.prefsKey, JSON.stringify(prefs));
+      } else {
+        if (!users[username] || users[username].hash !== hash) {
+          errEl.textContent = 'Invalid username or password.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+      }
+
+      currentUser = username;
+      localStorage.setItem(AUTH_SESSION_KEY, username);
+      document.getElementById('authPassword').value = '';
+      closeModal('authModal');
+      loadState();
+      updateHeaderControls();
+      updateAuthUI();
+      renderAll();
+    }
+
+
+    // === SNAP & COLLECT ===
+    let snapImageData = '';
+
+    function openSnapModal() {
+      clearSnapImage();
+      document.getElementById('snapMatchQuery').value = '';
+      document.getElementById('snapMatchStatus').classList.add('hidden');
+      document.getElementById('snapMatchResults').classList.add('hidden');
+      document.getElementById('snapMatchResults').innerHTML = '';
+      document.getElementById('sName').value = '';
+      document.getElementById('sSet').value = '';
+      document.getElementById('sNumber').value = '';
+      document.getElementById('sRarity').value = '';
+      document.getElementById('sPriceUsd').value = '';
+      document.getElementById('sQty').value = 1;
+      document.getElementById('sOwned').checked = true;
+      openModal('snapModal');
+    }
+
+    function handleSnapImage(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        snapImageData = e.target.result;
+        const img = document.getElementById('snapPreviewImg');
+        img.src = snapImageData;
+        img.classList.remove('hidden');
+        document.getElementById('snapPreviewPlaceholder').classList.add('hidden');
+        document.getElementById('snapClearImgBtn').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearSnapImage() {
+      snapImageData = '';
+      const img = document.getElementById('snapPreviewImg');
+      if (img) {
+        img.src = '';
+        img.classList.add('hidden');
+      }
+      const ph = document.getElementById('snapPreviewPlaceholder');
+      if (ph) ph.classList.remove('hidden');
+      const btn = document.getElementById('snapClearImgBtn');
+      if (btn) btn.classList.add('hidden');
+      const cam = document.getElementById('snapCameraInput');
+      if (cam) cam.value = '';
+      const gal = document.getElementById('snapGalleryInput');
+      if (gal) gal.value = '';
+    }
+
+    async function searchSnapMatch() {
+      const q = (document.getElementById('snapMatchQuery').value || document.getElementById('sName').value || '').trim();
+      const statusEl = document.getElementById('snapMatchStatus');
+      const resEl = document.getElementById('snapMatchResults');
+      if (!q) {
+        statusEl.textContent = 'Enter a card name first to search.';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+      statusEl.textContent = `Searching TCGdex for "${q}"...`;
+      statusEl.classList.remove('hidden');
+      resEl.classList.add('hidden');
+      resEl.innerHTML = '';
+
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
+        const res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(q)}`);
+        if (!res.ok) throw new Error('API error');
+        const data = await res.json();
+        const items = (Array.isArray(data) ? data : []).slice(0, 8);
+        if (!items.length) {
+          statusEl.textContent = 'No matches found. You can still fill details manually!';
+          return;
+        }
+        statusEl.textContent = `Tap a match to auto-fill details (your photo stays if uploaded):`;
+        resEl.innerHTML = items.map(c => {
+          const imgUrl = c.image ? `${c.image}/low.webp` : cardPlaceholder(c.name);
+          const payload = encodeURIComponent(JSON.stringify({
+            name: c.name,
+            number: c.localId || '',
+            image: imgUrl
+          }));
+          return `
+            <button type="button" onclick="applySnapMatch('${payload}')" class="shrink-0 w-24 rounded-lg border border-emerald-800 bg-obsidian-900 hover:border-gold-400 p-1.5 text-left transition">
+              <img src="${imgUrl}" onerror="this.src='${cardPlaceholder(c.name)}'" class="w-full h-24 object-contain rounded bg-black/40 mb-1" />
+              <p class="text-[10px] font-bold text-white truncate">${c.name}</p>
+              <p class="text-[9px] text-emerald-400/80">#${c.localId || '?'}</p>
+            </button>`;
+        }).join('');
+        resEl.classList.remove('hidden');
+      } catch {
+        statusEl.textContent = 'Offline or API unavailable. Fill in card details manually below.';
+      }
+    }
+
+    function applySnapMatch(encoded) {
+      const m = JSON.parse(decodeURIComponent(encoded));
+      document.getElementById('sName').value = m.name || '';
+      if (m.number) document.getElementById('sNumber').value = m.number;
+      if (!snapImageData && m.image) {
+        snapImageData = m.image;
+        const img = document.getElementById('snapPreviewImg');
+        img.src = m.image;
+        img.classList.remove('hidden');
+        document.getElementById('snapPreviewPlaceholder').classList.add('hidden');
+        document.getElementById('snapClearImgBtn').classList.remove('hidden');
+      }
+    }
+
+    function saveSnappedCard() {
+      const name = document.getElementById('sName').value.trim();
+      if (!name) return alert('Please enter a card name (or tap Match to pick one).');
+      const setName = document.getElementById('sSet').value.trim() || 'Snapped Cards';
+      const number = document.getElementById('sNumber').value.trim() || '001';
+      const cardType = document.getElementById('sType').value;
+      const rarity = document.getElementById('sRarity').value.trim() || 'Common';
+      const marketUsd = parseFloat(document.getElementById('sPriceUsd').value) || 0;
+      const qty = Math.max(1, parseInt(document.getElementById('sQty').value, 10) || 1);
+      const variant = document.getElementById('sVariant').value;
+      const owned = document.getElementById('sOwned').checked;
+
+      cards.unshift({
+        id: 'snap-' + Date.now(),
+        name,
+        setId: 'snapped',
+        setName,
+        number,
+        cardType,
+        subtype: '',
+        rarity,
+        variant,
+        image: snapImageData || cardPlaceholder(name, 'SNAP'),
+        owned,
+        qty: owned ? qty : 0,
+        marketUsd,
+        paidUsd: null,
+        notes: 'Added via Snap & Collect'
+      });
+
+      saveState();
+      closeModal('snapModal');
+      renderAll();
+    }
+
+    function loadState() {
+      currentUser = localStorage.getItem(AUTH_SESSION_KEY) || null;
+      const keys = storageKeysForUser();
+      try {
+        const saved = localStorage.getItem(keys.cardsKey);
         cards = saved ? JSON.parse(saved) : STARTER_CARDS.slice();
       } catch {
         cards = STARTER_CARDS.slice();
       }
       try {
-        const p = localStorage.getItem(PREF_KEY);
+        const p = localStorage.getItem(keys.prefsKey);
         if (p) prefs = { ...prefs, ...JSON.parse(p) };
       } catch {}
       document.getElementById('fxRateInput').value = prefs.fxRate;
     }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
-      localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+      const keys = storageKeysForUser();
+      localStorage.setItem(keys.cardsKey, JSON.stringify(cards));
+      localStorage.setItem(keys.prefsKey, JSON.stringify(prefs));
     }
 
     function formatPrice(usdVal) {
@@ -672,10 +1248,12 @@
       const img = c.image || cardPlaceholder(c.name);
       return `
         <div class="card-binder-item rounded-2xl border ${c.owned ? 'border-emerald-600/70 bg-obsidian-900' : 'border-emerald-950 bg-obsidian-950/80'} overflow-hidden flex flex-col">
-          <div onclick="openCardDetail('${c.id}')" class="relative cursor-pointer p-2 pb-1">
+          <div onclick="${`selectMode ? toggleCardSelection('${c.id}') : openCardDetail('${c.id}')`}" class="relative cursor-pointer p-2 pb-1">
             <img src="${img}" onerror="this.src='${cardPlaceholder(c.name)}'" alt="${c.name}" class="w-full aspect-[2.5/3.5] object-contain rounded-lg bg-black/30 ${c.owned ? '' : 'card-unowned-img'}" />
             <span class="absolute top-3 left-3 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-black/75 text-gold-300 border border-gold-500/30">${formatPrice(c.marketUsd)}</span>
-            ${c.owned && c.qty > 1 ? `<span class="absolute top-3 right-3 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600 text-white">x${c.qty}</span>` : ''}
+            ${selectMode
+              ? `<input type="checkbox" ${selectedIds.has(c.id) ? 'checked' : ''} onclick="event.stopPropagation(); toggleCardSelection('${c.id}')" class="absolute top-3 right-3 h-5 w-5 rounded accent-gold-400 cursor-pointer" />`
+              : (c.owned && c.qty > 1 ? `<span class="absolute top-3 right-3 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600 text-white">x${c.qty}</span>` : '')}
           </div>
           <div class="px-2.5 pb-2.5 pt-1 flex-1 flex flex-col justify-between gap-1.5">
             <div onclick="openCardDetail('${c.id}')" class="cursor-pointer">
