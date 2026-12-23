@@ -81,9 +81,177 @@
       background: rgba(2, 10, 7, 0.82);
       backdrop-filter: blur(6px);
     }
+
+    /* === POKÉMON THEME MODES === */
+    /* Dark Mode: Shiny Vault / Rayquaza Night (default) */
+    body.theme-dark {
+      background: radial-gradient(circle at top, #063829 0%, #040a08 55%);
+      color: #ecfdf5;
+    }
+
+    /* Light Mode: Poké Center Day */
+    body.theme-light {
+      background: radial-gradient(circle at top, #fff1f2 0%, #f0fdf4 45%, #f8fafc 100%);
+      color: #0f172a;
+    }
+    body.theme-light header {
+      background: rgba(255, 255, 255, 0.92) !important;
+      border-bottom-color: #fecdd3 !important;
+      box-shadow: 0 2px 14px -6px rgba(225, 29, 72, 0.18);
+    }
+    body.theme-light header h1 {
+      color: #0f172a !important;
+    }
+    body.theme-light header .text-gold-400 {
+      color: #e11d48 !important; /* Pokéball Red accent */
+    }
+    body.theme-light header p {
+      color: #475569 !important;
+    }
+    body.theme-light .bg-obsidian-900,
+    body.theme-light .bg-obsidian-900\/90,
+    body.theme-light .bg-obsidian-900\/70,
+    body.theme-light .bg-obsidian-950,
+    body.theme-light .bg-obsidian-950\/90,
+    body.theme-light .bg-obsidian-950\/95,
+    body.theme-light .bg-obsidian-950\/80,
+    body.theme-light .bg-obsidian-950\/70 {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    body.theme-light .bg-obsidian-800 {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light .border-emerald-900\/80,
+    body.theme-light .border-emerald-900\/70,
+    body.theme-light .border-emerald-900\/60,
+    body.theme-light .border-emerald-900,
+    body.theme-light .border-emerald-800,
+    body.theme-light .border-emerald-800\/80,
+    body.theme-light .border-emerald-700,
+    body.theme-light .border-emerald-700\/70,
+    body.theme-light .border-emerald-950 {
+      border-color: #cbd5e1 !important;
+    }
+    body.theme-light .text-white {
+      color: #0f172a !important;
+    }
+    body.theme-light .text-emerald-100,
+    body.theme-light .text-emerald-200,
+    body.theme-light .text-emerald-300,
+    body.theme-light .text-emerald-300\/80,
+    body.theme-light .text-emerald-400\/80,
+    body.theme-light .text-emerald-400\/70 {
+      color: #334155 !important;
+    }
+    body.theme-light .text-gold-300,
+    body.theme-light .text-gold-400,
+    body.theme-light .text-gold-400\/90 {
+      color: #b45309 !important;
+    }
+    body.theme-light input,
+    body.theme-light select,
+    body.theme-light textarea {
+      background-color: #f8fafc !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
+    }
+    body.theme-light .card-binder-item {
+      box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+    }
+    body.theme-light .card-binder-item:hover {
+      box-shadow: 0 12px 24px -10px rgba(225, 29, 72, 0.25);
+    }
+    body.theme-light .pack-card .text-white,
+    body.theme-light .pack-card .text-white\/80 {
+      color: #ffffff !important;
+    }
+    body.theme-light .pack-card .text-gold-300 {
+      color: #fde047 !important;
+    }
+    body.theme-light .pack-card .text-emerald-100\/80 {
+      color: rgba(236, 253, 245, 0.88) !important;
+    }
+    body.theme-light .bg-emerald-950 {
+      background-color: #f1f5f9 !important;
+    }
+    body.theme-light #installBanner .bg-gradient-to-r {
+      background: linear-gradient(90deg, #fff1f2, #fefce8) !important;
+      border-color: #fda4af !important;
+    }
+    body.theme-light footer .border-t {
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light footer div {
+      color: #475569 !important;
+    }
+    body.theme-light footer span {
+      color: #e11d48 !important;
+    }
+    body.theme-light .modal-backdrop {
+      background: rgba(15, 23, 42, 0.55);
+    }
+    body.theme-light table thead {
+      background-color: #f1f5f9 !important;
+    }
+    body.theme-light .divide-emerald-900\/50 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #e2e8f0 !important;
+    }
+
+    /* === SCROLLABLE ENHANCEMENTS === */
+    html {
+      scroll-behavior: smooth;
+    }
+    .scroll-row {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scroll-padding-left: 0.25rem;
+      padding-bottom: 0.5rem;
+    }
+    .scroll-row > * {
+      scroll-snap-align: start;
+    }
+    .scroll-row::-webkit-scrollbar {
+      height: 5px;
+    }
+    .scroll-row::-webkit-scrollbar-track {
+      background: rgba(16, 185, 129, 0.08);
+      border-radius: 999px;
+    }
+    .scroll-row::-webkit-scrollbar-thumb {
+      background: rgba(250, 204, 21, 0.45);
+      border-radius: 999px;
+    }
+    body.theme-light .scroll-row::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.08);
+    }
+    body.theme-light .scroll-row::-webkit-scrollbar-thumb {
+      background: rgba(225, 29, 72, 0.4);
+    }
+    .scroll-pane {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+    .scroll-pane::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scroll-pane::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scroll-pane::-webkit-scrollbar-thumb {
+      background: rgba(16, 185, 129, 0.35);
+      border-radius: 999px;
+    }
+    body.theme-light .scroll-pane::-webkit-scrollbar-thumb {
+      background: rgba(225, 29, 72, 0.35);
+    }
   </style>
 </head>
-<body class="pb-20">
+<body class="pb-6 theme-dark">
   <!-- Header -->
   <header class="sticky top-0 z-30 border-b border-emerald-900/70 bg-obsidian-950/90 backdrop-blur-md">
     <div class="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -104,6 +272,11 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <!-- Theme Switch (Poké Center Day / Rayquaza Night) -->
+        <button id="themeToggleBtn" onclick="toggleTheme()" title="Switch Pokémon Theme (Light / Dark)" class="px-2.5 py-1.5 rounded-lg border border-emerald-700 bg-obsidian-900 text-gold-300 text-xs font-bold hover:border-gold-400/60 transition flex items-center gap-1">
+          <span id="themeToggleIcon">🌙</span>
+          <span id="themeToggleLabel" class="hidden sm:inline">Night</span>
+        </button>
         <!-- Currency Switch -->
         <div class="flex items-center rounded-lg border border-emerald-800 bg-obsidian-900 p-0.5 text-xs">
           <button id="btnCurMYR" onclick="setCurrency('MYR')" class="px-2 py-1 rounded-md font-semibold">RM</button>
@@ -187,7 +360,7 @@
         <h2 class="text-sm font-bold text-white tracking-wide">Your Set Shelf</h2>
         <button onclick="openModal('browseModal')" class="text-[11px] font-semibold text-gold-400 hover:text-gold-300">Browse all expansions →</button>
       </div>
-      <div id="setShelf" class="flex gap-3 overflow-x-auto no-scrollbar pb-2"></div>
+      <div id="setShelf" class="scroll-row gap-3 pb-2"></div>
     </section>
 
     <!-- Type & Rarity Breakdown -->
@@ -196,7 +369,7 @@
         <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Type &amp; Rarity Breakdown</h3>
         <button onclick="resetFilters()" class="text-[11px] text-gold-400 hover:underline">Reset filters</button>
       </div>
-      <div id="breakdownPills" class="mt-2.5 flex flex-wrap gap-1.5"></div>
+      <div id="breakdownPills" class="scroll-row mt-2.5 gap-1.5 pb-1"></div>
     </section>
 
     <!-- Toolbar Filters -->
@@ -382,11 +555,11 @@
 
       <div class="mb-3">
         <p class="text-[10px] uppercase tracking-wider text-emerald-400/80 font-bold mb-1.5">Featured Expansions (Tap Pack to Load)</p>
-        <div id="featuredPacks" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+        <div id="featuredPacks" class="scroll-row gap-2.5 pb-1"></div>
       </div>
 
       <div id="browseStatus" class="text-[11px] text-emerald-300/90 mb-2"></div>
-      <div id="browseResults" class="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2.5 pr-1 min-h-[140px]"></div>
+      <div id="browseResults" class="scroll-pane flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2.5 pr-1 min-h-[140px]"></div>
     </div>
   </div>
 
@@ -473,7 +646,7 @@
           <button type="button" onclick="searchSnapMatch()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0">Match</button>
         </div>
         <div id="snapMatchStatus" class="hidden text-[10px] text-emerald-300"></div>
-        <div id="snapMatchResults" class="hidden flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        <div id="snapMatchResults" class="hidden scroll-row gap-2 pb-1"></div>
       </div>
 
       <!-- Card Details Form -->
@@ -566,7 +739,7 @@
           <option value="all">All Eras</option>
         </select>
       </div>
-      <div id="allSetsGrid" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 pr-1"></div>
+      <div id="allSetsGrid" class="scroll-pane flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 pr-1"></div>
     </div>
   </div>
   <script>
@@ -623,7 +796,7 @@
     ];
 
     let cards = [];
-    let prefs = { currency: 'MYR', fxRate: 4.45, viewMode: 'grid', activeSetFilter: 'all' };
+    let prefs = { currency: 'MYR', fxRate: 4.45, viewMode: 'grid', activeSetFilter: 'all', theme: 'dark' };
     let selectedCardId = null;
     let selectMode = false;
     let selectedIds = new Set();
@@ -1084,6 +1257,25 @@
       renderCollection();
     }
 
+
+    function applyTheme() {
+      const isLight = prefs.theme === 'light';
+      document.body.classList.toggle('theme-light', isLight);
+      document.body.classList.toggle('theme-dark', !isLight);
+      const icon = document.getElementById('themeToggleIcon');
+      const label = document.getElementById('themeToggleLabel');
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (icon) icon.textContent = isLight ? '☀️' : '🌙';
+      if (label) label.textContent = isLight ? 'Day' : 'Night';
+      if (meta) meta.setAttribute('content', isLight ? '#fff1f2' : '#022c22');
+    }
+
+    function toggleTheme() {
+      prefs.theme = prefs.theme === 'light' ? 'dark' : 'light';
+      saveState();
+      applyTheme();
+    }
+
     function updateHeaderControls() {
       const myrBtn = document.getElementById('btnCurMYR');
       const usdBtn = document.getElementById('btnCurUSD');
@@ -1270,7 +1462,7 @@
 
     function cardListHtml(items) {
       return `
-        <div class="overflow-x-auto rounded-2xl border border-emerald-900/80 bg-obsidian-900">
+        <div class="scroll-pane overflow-x-auto rounded-2xl border border-emerald-900/80 bg-obsidian-900">
           <table class="w-full text-left text-xs">
             <thead class="bg-obsidian-950 text-emerald-400/80 text-[10px] uppercase tracking-wider">
               <tr>
@@ -1681,10 +1873,19 @@
     }
 
     loadState();
+    applyTheme();
     updateHeaderControls();
     populateBrowseModal();
     renderAll();
     setupPWA();
   </script>
+
+  <!-- Footer Attribution -->
+  <footer class="mx-auto max-w-6xl px-4 pt-6 pb-8 text-center">
+    <div class="border-t border-emerald-900/70 pt-4 text-xs text-emerald-300/80">
+      App by <span class="font-bold text-gold-300">Arth</span>
+    </div>
+  </footer>
+
 </body>
 </html>
