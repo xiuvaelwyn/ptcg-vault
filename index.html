@@ -249,6 +249,113 @@
     body.theme-light .scroll-pane::-webkit-scrollbar-thumb {
       background: rgba(225, 29, 72, 0.35);
     }
+
+    /* === NEW FEATURE SUITE CSS === */
+    /* Pack Opening 3D Flip */
+    .flip-scene {
+      perspective: 1000px;
+    }
+    .flip-card {
+      width: 100%;
+      aspect-ratio: 2.5 / 3.5;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .flip-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .flip-back {
+      background: linear-gradient(135deg, #064e3b 0%, #022c22 50%, #040a08 100%);
+      border: 2px solid #eab308;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    }
+    .flip-front {
+      transform: rotateY(180deg);
+      background: #08120f;
+      border: 2px solid #10b981;
+    }
+    .rare-glow {
+      box-shadow: 0 0 22px 4px rgba(250, 204, 21, 0.75), 0 0 42px 8px rgba(16, 185, 129, 0.5) !important;
+      border-color: #fde047 !important;
+      animation: pulseGlow 1.8s ease-in-out infinite alternate;
+    }
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 16px 2px rgba(250, 204, 21, 0.6), 0 0 30px 4px rgba(16, 185, 129, 0.4); }
+      to { box-shadow: 0 0 28px 6px rgba(250, 204, 21, 0.95), 0 0 50px 10px rgba(244, 63, 94, 0.55); }
+    }
+
+    /* Binder 3x3 View */
+    .binder-page {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      background: linear-gradient(145deg, rgba(8,18,15,0.96), rgba(4,10,8,0.98));
+      border: 2px solid rgba(234, 179, 8, 0.35);
+      border-radius: 18px;
+      padding: 0.9rem;
+      box-shadow: inset 0 0 30px rgba(0,0,0,0.65);
+    }
+    body.theme-light .binder-page {
+      background: linear-gradient(145deg, #f8fafc, #e2e8f0);
+      border-color: #fda4af;
+      box-shadow: inset 0 0 20px rgba(15,23,42,0.08);
+    }
+    .binder-slot {
+      aspect-ratio: 2.5 / 3.5;
+      border-radius: 10px;
+      border: 1px dashed rgba(16,185,129,0.35);
+      background: rgba(0,0,0,0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+    body.theme-light .binder-slot {
+      background: rgba(255,255,255,0.65);
+      border-color: #cbd5e1;
+    }
+    .binder-slot.is-missing img {
+      filter: grayscale(100%) brightness(0.32) contrast(1.1);
+      opacity: 0.65;
+    }
+
+    /* Daily Spotlight Holo Tilt */
+    .holo-stage {
+      perspective: 900px;
+    }
+    .holo-card {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transition: transform 0.12s ease-out;
+      box-shadow: 0 20px 40px -15px rgba(0,0,0,0.65);
+    }
+    .holo-shine {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      mix-blend-mode: color-dodge;
+      opacity: 0.65;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.85) 0%, rgba(250,204,21,0.4) 22%, rgba(16,185,129,0.35) 45%, rgba(244,63,94,0.25) 65%, transparent 80%);
+    }
   </style>
 </head>
 <body class="pb-6 theme-dark">
@@ -352,6 +459,29 @@
         <p id="statValue" class="mt-1 text-xl sm:text-2xl font-extrabold text-gold-300">RM 0.00</p>
         <p id="statPL" class="text-[11px] text-emerald-300/80 mt-0.5">No cost data</p>
       </div>
+    </section>
+
+
+    <!-- Vault Feature Dock -->
+    <section class="scroll-row gap-2 pb-1">
+      <button onclick="openPackModal()" class="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-gold-400 text-obsidian-950 text-xs font-extrabold shadow hover:brightness-110 transition">
+        🎁 Open Pack
+      </button>
+      <button onclick="openBinderModal()" class="shrink-0 px-3.5 py-2 rounded-xl border border-emerald-700 bg-obsidian-900 text-emerald-100 text-xs font-bold hover:border-gold-400 transition">
+        📖 3×3 Binder
+      </button>
+      <button onclick="openRewardsModal()" class="shrink-0 px-3.5 py-2 rounded-xl border border-emerald-700 bg-obsidian-900 text-emerald-100 text-xs font-bold hover:border-gold-400 transition">
+        🏅 Set Rewards
+      </button>
+      <button onclick="openValueModal()" class="shrink-0 px-3.5 py-2 rounded-xl border border-emerald-700 bg-obsidian-900 text-emerald-100 text-xs font-bold hover:border-gold-400 transition">
+        📈 Value Tracker
+      </button>
+      <button onclick="openShareListModal()" class="shrink-0 px-3.5 py-2 rounded-xl border border-emerald-700 bg-obsidian-900 text-emerald-100 text-xs font-bold hover:border-gold-400 transition">
+        🖼️ Share List
+      </button>
+      <button onclick="openSpotlightModal()" class="shrink-0 px-3.5 py-2 rounded-xl border border-gold-500/60 bg-obsidian-900 text-gold-300 text-xs font-bold hover:bg-gold-500/15 transition">
+        ✨ Daily Spotlight
+      </button>
     </section>
 
     <!-- Set Shelf Carousel -->
@@ -1872,13 +2002,436 @@
       renderCollection();
     }
 
+
+    // === 1. PACK OPENING ANIMATION ===
+    let currentPackPulls = [];
+    function openPackModal() {
+      const sel = document.getElementById('packSetSelect');
+      sel.innerHTML = SET_CATALOG.map(s => `<option value="${s.id}">${s.name} (${s.year})</option>`).join('');
+      document.getElementById('packStatus').textContent = 'Ready to rip a pack!';
+      document.getElementById('packStage').innerHTML = '';
+      document.getElementById('btnFlipAllPack').classList.add('hidden');
+      document.getElementById('btnSavePackPulls').classList.add('hidden');
+      openModal('packModal');
+    }
+
+    function startPackOpening() {
+      const setId = document.getElementById('packSetSelect').value;
+      const setMeta = SET_CATALOG.find(s => s.id === setId) || SET_CATALOG[0];
+      const pool = cards.filter(c => c.setId === setId || c.setName === setMeta.name);
+      const source = pool.length >= 3 ? pool : cards;
+      currentPackPulls = [];
+      for (let i = 0; i < 5; i++) {
+        const base = source[Math.floor(Math.random() * source.length)];
+        const isRare = i === 4 || (base.rarity || '').toLowerCase().includes('rare') || (base.rarity || '').toLowerCase().includes('illustration');
+        currentPackPulls.push({
+          ...base,
+          id: 'pull-' + Date.now() + '-' + i,
+          setId: setMeta.id,
+          setName: base.setName || setMeta.name,
+          isRare
+        });
+      }
+      document.getElementById('packStatus').textContent = 'Tap each card to flip it! Gold glow = Rare Pull.';
+      document.getElementById('btnFlipAllPack').classList.remove('hidden');
+      document.getElementById('btnSavePackPulls').classList.remove('hidden');
+      const stage = document.getElementById('packStage');
+      stage.innerHTML = currentPackPulls.map((c, idx) => `
+        <div class="flip-scene">
+          <div id="packCard-${idx}" class="flip-card" onclick="flipPackCard(${idx})">
+            <div class="flip-face flip-back">
+              <div class="w-10 h-10 rounded-full border-2 border-gold-400 flex items-center justify-center text-gold-300 font-extrabold text-sm">P</div>
+              <span class="mt-2 text-[9px] font-bold tracking-widest text-emerald-300">TAP TO FLIP</span>
+            </div>
+            <div class="flip-face flip-front ${c.isRare ? 'rare-glow' : ''}">
+              <img src="${c.image || cardPlaceholder(c.name)}" onerror="this.src='${cardPlaceholder(c.name)}'" class="w-full h-full object-contain bg-black/50" />
+              <div class="absolute bottom-0 inset-x-0 bg-black/80 px-1.5 py-1 text-center">
+                <p class="text-[9px] font-bold text-white truncate">${c.name}</p>
+                <p class="text-[8px] ${c.isRare ? 'text-gold-300 font-extrabold' : 'text-emerald-300'}">${c.isRare ? '★ RARE PULL' : (c.rarity || 'Common')}</p>
+              </div>
+            </div>
+          </div>
+        </div>`).join('');
+    }
+
+    function flipPackCard(idx) {
+      const el = document.getElementById('packCard-' + idx);
+      if (el) el.classList.add('is-flipped');
+    }
+    function flipAllPackCards() {
+      currentPackPulls.forEach((_, idx) => {
+        setTimeout(() => flipPackCard(idx), idx * 140);
+      });
+    }
+    function savePackPullsToBinder() {
+      currentPackPulls.forEach(p => {
+        cards.unshift({ ...p, owned: true, qty: 1, notes: 'Pulled via Pack Opening' });
+      });
+      saveState();
+      renderAll();
+      closeModal('packModal');
+    }
+
+    // === 2. 3x3 BINDER VIEW ===
+    let binderPage = 0;
+    let binderTouchStartX = 0;
+    function openBinderModal() {
+      binderPage = 0;
+      renderBinderPage();
+      openModal('binderModal');
+      const wrap = document.getElementById('binderPageContainer');
+      wrap.ontouchstart = e => { binderTouchStartX = e.changedTouches[0].screenX; };
+      wrap.ontouchend = e => {
+        const dx = e.changedTouches[0].screenX - binderTouchStartX;
+        if (dx < -45) changeBinderPage(1);
+        else if (dx > 45) changeBinderPage(-1);
+      };
+    }
+    function changeBinderPage(delta) {
+      const totalPages = Math.max(1, Math.ceil(cards.length / 9));
+      binderPage = Math.max(0, Math.min(totalPages - 1, binderPage + delta));
+      renderBinderPage();
+    }
+    function renderBinderPage() {
+      const totalPages = Math.max(1, Math.ceil(cards.length / 9));
+      document.getElementById('binderPageLabel').textContent = `Page ${binderPage + 1} / ${totalPages}`;
+      const slice = cards.slice(binderPage * 9, binderPage * 9 + 9);
+      const slots = [];
+      for (let i = 0; i < 9; i++) {
+        const c = slice[i];
+        if (c) {
+          slots.push(`
+            <div onclick="closeModal('binderModal'); openCardDetail('${c.id}')" class="binder-slot ${c.owned ? '' : 'is-missing'}">
+              <img src="${c.image || cardPlaceholder(c.name)}" onerror="this.src='${cardPlaceholder(c.name)}'" class="w-full h-full object-contain p-1" />
+              ${c.owned ? '' : '<span class="absolute bottom-1 px-1.5 py-0.5 rounded bg-black/80 text-[8px] font-bold text-rose-300">MISSING</span>'}
+            </div>`);
+        } else {
+          slots.push(`<div class="binder-slot"><span class="text-[9px] text-emerald-500/40 font-bold">Empty</span></div>`);
+        }
+      }
+      document.getElementById('binderPageContainer').innerHTML = `<div class="binder-page">${slots.join('')}</div>`;
+    }
+
+    // === 3. SET COMPLETION REWARDS ===
+    function openRewardsModal() {
+      const setNames = [...new Set(cards.map(c => c.setName))];
+      const grid = document.getElementById('rewardsGrid');
+      grid.innerHTML = setNames.map(name => {
+        const items = cards.filter(c => c.setName === name);
+        const owned = items.filter(c => c.owned).length;
+        const pct = items.length ? Math.round((owned / items.length) * 100) : 0;
+        const r = 24, circ = 2 * Math.PI * r, offset = circ - (pct / 100) * circ;
+        const b25 = pct >= 25, b50 = pct >= 50, b100 = pct >= 100;
+        return `
+          <div class="rounded-xl border border-emerald-800 bg-obsidian-950 p-3 flex items-center gap-3">
+            <svg width="60" height="60" viewBox="0 0 60 60" class="shrink-0">
+              <circle cx="30" cy="30" r="${r}" fill="none" stroke="rgba(16,185,129,0.2)" stroke-width="6"/>
+              <circle cx="30" cy="30" r="${r}" fill="none" stroke="${b100 ? '#facc15' : '#10b981'}" stroke-width="6" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" transform="rotate(-90 30 30)" stroke-linecap="round"/>
+              <text x="30" y="34" text-anchor="middle" fill="#fde047" font-size="11" font-weight="bold">${pct}%</text>
+            </svg>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-extrabold text-white truncate">${name}</p>
+              <p class="text-[10px] text-emerald-300/80">${owned}/${items.length} cards owned</p>
+              <div class="mt-1.5 flex gap-1 text-[9px] font-bold">
+                <span class="px-1.5 py-0.5 rounded ${b25 ? 'bg-amber-700/60 text-amber-200' : 'bg-obsidian-900 text-emerald-500/40'}">25%</span>
+                <span class="px-1.5 py-0.5 rounded ${b50 ? 'bg-slate-400/30 text-slate-100' : 'bg-obsidian-900 text-emerald-500/40'}">50%</span>
+                <span class="px-1.5 py-0.5 rounded ${b100 ? 'bg-gold-500 text-obsidian-950' : 'bg-obsidian-900 text-emerald-500/40'}">100%</span>
+              </div>
+            </div>
+          </div>`;
+      }).join('') || '<p class="text-xs text-emerald-300">Add cards to unlock set rewards.</p>';
+      openModal('rewardsModal');
+    }
+
+    // === 4. VAULT VALUE TRACKER ===
+    const SNAPSHOT_KEY = 'ptcg_vault_snapshots_v1';
+    function recordValueSnapshot() {
+      const ownedValUsd = cards.filter(c => c.owned).reduce((s, c) => s + (Number(c.marketUsd || 0) * Math.max(1, Number(c.qty || 1))), 0);
+      let snaps = [];
+      try { snaps = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || '[]'); } catch {}
+      const today = new Date().toISOString().slice(0, 10);
+      const existing = snaps.find(s => s.date === today);
+      if (existing) existing.usd = ownedValUsd;
+      else snaps.push({ date: today, usd: ownedValUsd });
+      if (snaps.length > 30) snaps = snaps.slice(-30);
+      localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snaps));
+      return snaps;
+    }
+    function openValueModal() {
+      const snaps = recordValueSnapshot();
+      const ownedCards = cards.filter(c => c.owned);
+      const totalUsd = ownedCards.reduce((s, c) => s + (Number(c.marketUsd || 0) * Math.max(1, Number(c.qty || 1))), 0);
+      document.getElementById('valTrackerTotal').textContent = formatPrice(totalUsd);
+      document.getElementById('valTrackerCount').textContent = `${snaps.length} snapshot${snaps.length === 1 ? '' : 's'}`;
+
+      const maxUsd = Math.max(1, ...snaps.map(s => s.usd));
+      const pts = snaps.map((s, i) => {
+        const x = snaps.length === 1 ? 150 : (i / (snaps.length - 1)) * 280 + 10;
+        const y = 110 - (s.usd / maxUsd) * 90;
+        return `${x},${y}`;
+      }).join(' ');
+      document.getElementById('valChartWrap').innerHTML = `
+        <svg viewBox="0 0 300 125" class="w-full h-full">
+          <polyline fill="none" stroke="#10b981" stroke-width="3" points="${pts}" stroke-linecap="round" stroke-linejoin="round"/>
+          ${snaps.map((s, i) => {
+            const x = snaps.length === 1 ? 150 : (i / (snaps.length - 1)) * 280 + 10;
+            const y = 110 - (s.usd / maxUsd) * 90;
+            return `<circle cx="${x}" cy="${y}" r="4" fill="#facc15"/>`;
+          }).join('')}
+        </svg>`;
+
+      const top5 = ownedCards.slice().sort((a, b) => Number(b.marketUsd || 0) - Number(a.marketUsd || 0)).slice(0, 5);
+      document.getElementById('valTop5List').innerHTML = top5.map((c, i) => `
+        <div class="flex items-center justify-between text-xs border-b border-emerald-900/50 pb-1.5">
+          <span class="text-white font-bold truncate">#${i+1} ${c.name} <span class="text-emerald-400/70 font-normal">(${c.setName})</span></span>
+          <span class="text-gold-300 font-extrabold shrink-0 ml-2">${formatPrice(c.marketUsd)}</span>
+        </div>`).join('') || '<p class="text-xs text-emerald-400/70">No owned cards yet.</p>';
+      openModal('valueModal');
+    }
+
+    // === 5. WISHLIST & TRADE LIST SHAREABLE IMAGE ===
+    function openShareListModal() {
+      openModal('shareListModal');
+      renderShareCanvas('wishlist');
+    }
+    function renderShareCanvas(mode) {
+      const canvas = document.getElementById('shareCanvas');
+      const ctx = canvas.getContext('2d');
+      const list = mode === 'wishlist'
+        ? cards.filter(c => !c.owned).slice(0, 12)
+        : cards.filter(c => c.owned && (c.qty || 1) >= 2).slice(0, 12);
+
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, '#063829');
+      grad.addColorStop(1, '#040a08');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText(mode === 'wishlist' ? 'PTCG VAULT — WISHLIST' : 'PTCG VAULT — TRADE LIST', 46, 80);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = '20px sans-serif';
+      ctx.fillText(mode === 'wishlist' ? 'Cards I am hunting:' : 'Spare cards available to trade (qty 2+):', 46, 114);
+
+      if (!list.length) {
+        ctx.fillStyle = '#ecfdf5';
+        ctx.font = '24px sans-serif';
+        ctx.fillText('No cards in this list yet.', 46, 190);
+      } else {
+        list.forEach((c, idx) => {
+          const y = 175 + idx * 54;
+          ctx.fillStyle = 'rgba(255,255,255,0.06)';
+          ctx.fillRect(46, y - 32, canvas.width - 92, 44);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 21px sans-serif';
+          ctx.fillText(`${idx + 1}. ${c.name}`, 62, y - 3);
+          ctx.fillStyle = '#fde047';
+          ctx.font = 'bold 19px sans-serif';
+          ctx.fillText(formatPrice(c.marketUsd), canvas.width - 190, y - 3);
+        });
+      }
+
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = '18px sans-serif';
+      ctx.fillText('App by Arth • PTCG Vault', 46, canvas.height - 42);
+    }
+    function downloadShareCanvas() {
+      const a = document.createElement('a');
+      a.href = document.getElementById('shareCanvas').toDataURL('image/png');
+      a.download = 'ptcg-vault-list.png';
+      a.click();
+    }
+
+    // === 6. DAILY SPOTLIGHT HOLO TILT ===
+    function openSpotlightModal() {
+      pickSpotlightCard(false);
+      openModal('spotlightModal');
+      const box = document.getElementById('holoCardBox');
+      box.onmousemove = e => {
+        const rect = box.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width;
+        const y = (e.clientY - rect.top) / rect.height;
+        box.style.transform = `rotateY(${(x - 0.5) * 26}deg) rotateX(${(0.5 - y) * 26}deg)`;
+        box.style.setProperty('--mx', `${x * 100}%`);
+        box.style.setProperty('--my', `${y * 100}%`);
+      };
+      box.onmouseleave = () => {
+        box.style.transform = 'rotateY(0deg) rotateX(0deg)';
+      };
+    }
+    function pickSpotlightCard(randomShuffle) {
+      if (!cards.length) return;
+      const idx = randomShuffle
+        ? Math.floor(Math.random() * cards.length)
+        : (new Date().getDate() % cards.length);
+      const c = cards[idx];
+      document.getElementById('spotlightImg').src = c.image || cardPlaceholder(c.name);
+      document.getElementById('spotlightName').textContent = c.name;
+      document.getElementById('spotlightMeta').textContent = `${c.setName} • ${c.rarity || 'Common'} • ${formatPrice(c.marketUsd)}`;
+    }
+    function enableTiltSensor() {
+      const attach = () => {
+        window.addEventListener('deviceorientation', e => {
+          const box = document.getElementById('holoCardBox');
+          if (!box) return;
+          const rx = Math.max(-20, Math.min(20, (e.beta || 0) - 45));
+          const ry = Math.max(-20, Math.min(20, e.gamma || 0));
+          box.style.transform = `rotateY(${ry}deg) rotateX(${-rx}deg)`;
+          box.style.setProperty('--mx', `${50 + ry * 2}%`);
+          box.style.setProperty('--my', `${50 + rx * 2}%`);
+        });
+      };
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission().then(state => { if (state === 'granted') attach(); }).catch(() => {});
+      } else {
+        attach();
+      }
+    }
+
     loadState();
+    recordValueSnapshot();
     applyTheme();
     updateHeaderControls();
     populateBrowseModal();
     renderAll();
     setupPWA();
   </script>
+
+
+  <!-- 1. Pack Opening Animation Modal -->
+  <div id="packModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl max-h-[92vh] flex flex-col rounded-2xl border border-gold-500/60 bg-obsidian-900 p-5 shadow-2xl overflow-hidden">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">🎁 Pack Opening Simulator</h3>
+          <p class="text-[11px] text-emerald-300/80">Pick a set or add your real pull, then tap cards to flip them one by one with rare glow!</p>
+        </div>
+        <button onclick="closeModal('packModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200">&times;</button>
+      </div>
+      <div class="flex flex-wrap gap-2 mb-3 text-xs">
+        <select id="packSetSelect" class="flex-1 min-w-[160px] rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white"></select>
+        <button onclick="startPackOpening()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 text-white font-extrabold">Rip Pack (5 Cards)</button>
+        <button id="btnFlipAllPack" onclick="flipAllPackCards()" class="hidden px-3 py-2 rounded-xl border border-gold-400/60 text-gold-300 font-bold">Flip All</button>
+        <button id="btnSavePackPulls" onclick="savePackPullsToBinder()" class="hidden px-3 py-2 rounded-xl bg-gold-500 text-obsidian-950 font-extrabold">Add All to Binder</button>
+      </div>
+      <div id="packStatus" class="text-[11px] text-gold-300 mb-2"></div>
+      <div id="packStage" class="scroll-pane flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-5 gap-3 p-1 min-h-[180px]"></div>
+    </div>
+  </div>
+
+  <!-- 2. 3×3 Binder View Modal -->
+  <div id="binderModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-xl max-h-[92vh] flex flex-col rounded-2xl border border-emerald-700/70 bg-obsidian-900 p-5 shadow-2xl overflow-hidden">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">📖 3×3 Binder View</h3>
+          <p class="text-[11px] text-emerald-300/80">Swipe or use arrows to flip pages. Missing cards show greyed silhouettes.</p>
+        </div>
+        <button onclick="closeModal('binderModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200">&times;</button>
+      </div>
+      <div class="flex items-center justify-between mb-2.5 text-xs">
+        <button onclick="changeBinderPage(-1)" class="px-3 py-1.5 rounded-lg border border-emerald-700 bg-obsidian-950 text-emerald-200 font-bold">← Prev</button>
+        <span id="binderPageLabel" class="font-bold text-gold-300">Page 1 / 1</span>
+        <button onclick="changeBinderPage(1)" class="px-3 py-1.5 rounded-lg border border-emerald-700 bg-obsidian-950 text-emerald-200 font-bold">Next →</button>
+      </div>
+      <div id="binderPageContainer" class="scroll-pane flex-1 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- 3. Set Completion Rewards Modal -->
+  <div id="rewardsModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-emerald-700/70 bg-obsidian-900 p-5 shadow-2xl overflow-hidden">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">🏅 Set Completion Rewards</h3>
+          <p class="text-[11px] text-emerald-300/80">Earn Bronze (25%), Silver (50%), and Master Gold (100%) badges for every set.</p>
+        </div>
+        <button onclick="closeModal('rewardsModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200">&times;</button>
+      </div>
+      <div id="rewardsGrid" class="scroll-pane flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- 4. Vault Value Tracker Modal -->
+  <div id="valueModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl max-h-[92vh] flex flex-col rounded-2xl border border-gold-500/50 bg-obsidian-900 p-5 shadow-2xl overflow-hidden">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">📈 Vault Value Tracker</h3>
+          <p class="text-[11px] text-emerald-300/80">Automatically logs a snapshot each time you open PTCG Vault.</p>
+        </div>
+        <button onclick="closeModal('valueModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200">&times;</button>
+      </div>
+      <div class="scroll-pane flex-1 overflow-y-auto space-y-4 pr-1">
+        <div class="rounded-xl border border-gold-500/30 bg-obsidian-950 p-3.5 flex items-center justify-between">
+          <div>
+            <p class="text-[10px] uppercase tracking-wider text-emerald-400/80 font-bold">Total Owned Value</p>
+            <p id="valTrackerTotal" class="text-2xl font-extrabold text-gold-300">RM 0.00</p>
+          </div>
+          <span id="valTrackerCount" class="px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-700 text-[11px] text-emerald-300 font-bold">0 snapshots</span>
+        </div>
+        <div class="rounded-xl border border-emerald-800 bg-obsidian-950 p-3">
+          <p class="text-[11px] font-bold text-emerald-200 mb-2">Value Over Time</p>
+          <div id="valChartWrap" class="w-full h-36"></div>
+        </div>
+        <div class="rounded-xl border border-emerald-800 bg-obsidian-950 p-3">
+          <p class="text-[11px] font-bold text-emerald-200 mb-2">Top 5 Most Valuable Cards</p>
+          <div id="valTop5List" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Wishlist & Trade List Shareable Image Modal -->
+  <div id="shareListModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-lg max-h-[92vh] flex flex-col rounded-2xl border border-emerald-700/70 bg-obsidian-900 p-5 shadow-2xl overflow-hidden">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">🖼️ Wishlist &amp; Trade List</h3>
+          <p class="text-[11px] text-emerald-300/80">Generate a clean shareable PNG of cards you're hunting or have spare (qty ≥ 2).</p>
+        </div>
+        <button onclick="closeModal('shareListModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200">&times;</button>
+      </div>
+      <div class="flex gap-2 mb-3 text-xs">
+        <button onclick="renderShareCanvas('wishlist')" class="flex-1 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold">Wishlist (Missing)</button>
+        <button onclick="renderShareCanvas('trade')" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Trade List (Spare)</button>
+      </div>
+      <div class="flex-1 overflow-auto flex flex-col items-center justify-center bg-obsidian-950 rounded-xl border border-emerald-800 p-3">
+        <canvas id="shareCanvas" width="720" height="900" class="max-w-full h-auto rounded-lg shadow-lg"></canvas>
+      </div>
+      <button onclick="downloadShareCanvas()" class="mt-3 w-full py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-extrabold text-xs">Download Shareable PNG</button>
+    </div>
+  </div>
+
+  <!-- 6. Daily Spotlight Holo Tilt Modal -->
+  <div id="spotlightModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-gold-500/60 bg-obsidian-900 p-5 shadow-2xl text-center">
+      <div class="flex items-start justify-between gap-3 mb-3 text-left">
+        <div>
+          <h3 class="text-base font-extrabold text-white">✨ Daily Spotlight</h3>
+          <p class="text-[11px] text-emerald-300/80">Move your mouse or tilt your phone to see the holo shine!</p>
+        </div>
+        <button onclick="closeModal('spotlightModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200">&times;</button>
+      </div>
+      <div class="holo-stage flex justify-center py-2">
+        <div id="holoCardBox" class="holo-card w-60 aspect-[2.5/3.5] bg-obsidian-950 border-2 border-gold-400/70">
+          <img id="spotlightImg" src="" alt="" class="w-full h-full object-contain" />
+          <div id="holoShine" class="holo-shine"></div>
+        </div>
+      </div>
+      <p id="spotlightName" class="mt-3 text-sm font-extrabold text-white"></p>
+      <p id="spotlightMeta" class="text-[11px] text-gold-300"></p>
+      <div class="mt-3 flex gap-2">
+        <button onclick="enableTiltSensor()" class="flex-1 py-2 rounded-xl border border-emerald-700 bg-obsidian-950 text-emerald-200 text-xs font-bold">Enable Phone Tilt</button>
+        <button onclick="pickSpotlightCard(true)" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Shuffle Card</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Footer Attribution -->
   <footer class="mx-auto max-w-6xl px-4 pt-6 pb-8 text-center">
