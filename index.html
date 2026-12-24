@@ -1180,7 +1180,6 @@
       } else {
         btn.textContent = 'Sign In';
         btn.className = 'px-2.5 py-1.5 rounded-lg border border-emerald-700 bg-obsidian-900 text-emerald-200 text-xs font-semibold hover:border-gold-400/60 transition';
-        if (!Object.keys(getUsers()).length) btn.classList.add('hidden');
       }
     }
 
@@ -2021,6 +2020,20 @@
       renderAll();
     }
 
+    function marketPriceFrom(d) {
+      const t = d.pricing && d.pricing.tcgplayer;
+      if (!t) return null;
+      for (const k of ['normal', 'holofoil', 'reverse-holofoil', ...Object.keys(t)]) {
+        if (t[k] && typeof t[k].marketPrice === 'number') return t[k].marketPrice;
+      }
+      return null;
+    }
+
+    async function fillMissingPrices() {
+      const ids = cards.filter(c => c.marketUsd == null && !/^(custom|snap|pull)-/.test(c.id)).map(c => c.id);
+      for (const id of ids) await fillCardDetails(id);
+    }
+
     async function fillCardDetails(id) {
       try {
         const res = await fetch(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(id)}`);
@@ -2031,6 +2044,7 @@
         if (d.rarity) c.rarity = d.rarity;
         if (d.category) c.cardType = d.category === 'Pokemon' ? 'Pokémon' : d.category;
         if (d.types) c.subtype = d.types[0];
+        if (c.marketUsd == null) c.marketUsd = marketPriceFrom(d);
         saveState();
         renderAll();
       } catch {}
@@ -2466,6 +2480,7 @@
     populateBrowseModal();
     renderAll();
     setupPWA();
+    fillMissingPrices();
   </script>
 
 
