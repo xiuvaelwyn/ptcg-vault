@@ -399,6 +399,7 @@
         <button id="installBtn" onclick="triggerInstall()" class="hidden px-2.5 py-1.5 rounded-lg bg-gold-500 text-obsidian-950 font-bold text-xs hover:bg-gold-400 transition">
           Install App
         </button>
+        <button onclick="openPriceModal()" class="px-3 py-1.5 rounded-lg border border-gold-500/60 bg-obsidian-900 text-gold-300 text-xs font-bold">Scan Price</button>
         <button onclick="openSnapModal()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-gold-500 to-amber-400 hover:from-gold-400 hover:to-amber-300 text-obsidian-950 text-xs font-extrabold transition shadow flex items-center gap-1">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
@@ -543,6 +544,7 @@
     </section>
 
     <!-- Collection Output -->
+    <div id="folderBar" class="flex flex-wrap items-center gap-2 mb-3 text-xs"></div>
     <section id="collectionContainer" class="space-y-6"></section>
   </main>
 
@@ -1681,12 +1683,77 @@
       renderCollection();
     }
 
+    function folderList() {
+      return [...new Set([...(prefs.folders || []), ...cards.map(c => c.folder).filter(Boolean)])];
+    }
+    const activeFolder = () => (prefs.folder && prefs.folder !== 'all' ? prefs.folder : '');
+
+    function renderFolders() {
+      const list = folderList();
+      const cur = activeFolder();
+      const esc = s => s.replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
+      const chip = (label, on, click) => `<button onclick="${click}" class="px-3 py-1.5 rounded-full border ${on ? 'bg-gold-500 text-obsidian-950 border-gold-500 font-extrabold' : 'border-emerald-700 text-emerald-200'}">${label}</button>`;
+      document.getElementById('folderBar').innerHTML =
+        chip('All cards', !cur, 'openFolder(-1)') +
+        list.map((f, i) => chip(`📁 ${esc(f)} (${cards.filter(c => c.folder === f).length})`, f === cur, `openFolder(${i})`)).join('') +
+        chip('+ New folder', false, 'newFolder()') +
+        (cur ? chip('Delete folder', false, 'deleteFolder()') : '') +
+        `<select onchange="moveSelected(this.value)" class="rounded-lg border border-emerald-800 bg-obsidian-900 text-gold-300 px-2 py-1.5">
+          <option value="">Move selected to...</option>
+          ${list.map((f, i) => `<option value="${i}">${esc(f)}</option>`).join('')}
+          <option value="none">Remove from folder</option></select>`;
+    }
+    function openFolder(i) {
+      prefs.folder = i < 0 ? 'all' : folderList()[i];
+      selectedIds.clear();
+      saveState();
+      renderAll();
+      updateBulkBar();
+    }
+    function newFolder() {
+      const box = document.getElementById('folderBar');
+      if (document.getElementById('folderName')) return document.getElementById('folderName').focus();
+      box.insertAdjacentHTML('beforeend', '<span class="flex gap-1"><input id="folderName" maxlength="30" placeholder="Folder name" class="rounded-lg border border-emerald-800 bg-obsidian-950 px-2 py-1.5 text-white"><button onclick="saveFolder()" class="px-3 rounded-lg bg-emerald-600 text-white font-bold">Add</button></span>');
+      document.getElementById('folderName').focus();
+    }
+    function saveFolder() {
+      const name = document.getElementById('folderName').value.trim();
+      if (!name) return;
+      prefs.folders = [...new Set([...folderList(), name])];
+      saveState();
+      renderAll();
+    }
+    function moveSelected(value) {
+      if (value === '') return;
+      if (!selectedIds.size) {
+        alert('Tap Select Cards and tick some cards first.');
+        return renderFolders();
+      }
+      const name = value === 'none' ? '' : folderList()[+value];
+      prefs.folders = folderList();
+      cards.forEach(c => { if (selectedIds.has(c.id)) c.folder = name; });
+      selectedIds.clear();
+      saveState();
+      renderAll();
+      updateBulkBar();
+    }
+    function deleteFolder() {
+      const name = activeFolder();
+      if (!confirm(`Delete folder "${name}"? The cards stay in your collection.`)) return;
+      prefs.folders = folderList().filter(f => f !== name);
+      cards.forEach(c => { if (c.folder === name) c.folder = ''; });
+      prefs.folder = 'all';
+      saveState();
+      renderAll();
+    }
+
     function getFilteredCards() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       const status = document.getElementById('statusFilter').value;
       const type = document.getElementById('typeFilter').value;
       const rarity = document.getElementById('rarityFilter').value;
       return cards.filter(c => {
+        if (prefs.folder && prefs.folder !== 'all' && c.folder !== prefs.folder) return false;
         if (prefs.activeSetFilter !== 'all' && c.setName !== prefs.activeSetFilter) return false;
         if (status === 'owned' && !c.owned) return false;
         if (status === 'missing' && c.owned) return false;
@@ -2128,6 +2195,7 @@
       if (cards.some(c => c.id === item.id)) return;
       cards.unshift({
         id: item.id,
+        folder: activeFolder(),
         name: item.name,
         setId: item.setId || 'api',
         setName: item.setName || 'Unknown Set',
@@ -2252,6 +2320,7 @@
     }
 
     function renderAll() {
+      renderFolders();
       const badge = document.getElementById('activeSetBadge');
       const f = prefs.activeSetFilter;
       badge.classList.toggle('hidden', f === 'all');
@@ -2805,6 +2874,224 @@
       <p class="mt-2"><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener" class="underline">Rates By Exchange Rate API</a></p>
     </div>
   </footer>
+
+<div id="priceModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+  <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-gold-500/60 bg-obsidian-900 p-5 text-xs text-emerald-100">
+    <div class="flex justify-between mb-2"><h3 class="text-base font-extrabold text-white">Scan Price</h3><button onclick="stopCamera(); closeModal('priceModal')" class="px-2">×</button></div>
+    <p class="mb-2 text-emerald-300">Fill the photo with one card, flat and well lit. Check the name and number before searching.</p>
+    <select id="scanLang" class="w-full mb-2 rounded-xl border border-emerald-800 bg-obsidian-950 p-2"><option value="en">English card</option><option value="ja">Japanese card (日本語)</option></select>
+    <div id="camBox" class="hidden relative mb-2 mx-auto overflow-hidden rounded-xl" style="width:min(100%,260px);aspect-ratio:63/88">
+      <video id="camVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
+      <div style="position:absolute;inset:4%;border:2px solid #eab308;border-radius:12px;pointer-events:none"></div>
+    </div>
+    <button id="camBtn" onclick="camAction()" class="w-full mb-2 py-2 rounded-xl bg-gold-500 text-obsidian-950 font-extrabold">Open camera</button>
+    <label class="block mb-2 text-emerald-300">Or use a photo <input id="scanFile" type="file" accept="image/*" onchange="scanCard(this)" class="w-full"></label>
+    <input id="scanName" placeholder="Card name" class="w-full mb-2 rounded-xl border border-emerald-800 bg-obsidian-950 p-2 text-white">
+    <input id="scanNum" placeholder="Card number, e.g. 006 (optional)" class="w-full mb-2 rounded-xl border border-emerald-800 bg-obsidian-950 p-2 text-white">
+    <button onclick="checkPrice()" class="w-full py-2 rounded-xl bg-emerald-600 text-white font-bold">Check price</button>
+    <p id="scanStatus" class="my-2 text-gold-300"></p>
+    <div id="scanResults"></div>
+    <h4 class="mt-3 mb-1 font-extrabold text-white">Price Tracker</h4>
+    <div id="trackList"></div>
+  </div>
+</div>
+<script>
+const TRACK_KEY = 'ptcg_vault_tracker';
+let scanHits = [];
+const escT = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const today = () => new Date().toLocaleDateString('en-CA');
+function getTracked() { try { return JSON.parse(localStorage.getItem(TRACK_KEY)) || []; } catch { return []; } }
+function setTracked(t) { try { localStorage.setItem(TRACK_KEY, JSON.stringify(t)); } catch { alert('Storage is full. Tracker not saved.'); } }
+
+async function cardPrice(lang, id) {
+  const res = await fetch(`https://api.tcgdex.net/v2/${lang}/cards/${encodeURIComponent(id)}`);
+  if (!res.ok) throw new Error('API error');
+  const d = await res.json();
+  const cm = d.pricing && d.pricing.cardmarket;
+  const eur = cm && (cm.trend || cm.avg30);
+  d.usd = lang === 'ja' ? (eur && rates.EUR ? eur / rates.EUR : null) : marketPriceFrom(d);
+  return d;
+}
+
+function stopCamera() {
+  const v = document.getElementById('camVideo');
+  if (v.srcObject) v.srcObject.getTracks().forEach(t => t.stop());
+  v.srcObject = null;
+  document.getElementById('camBox').classList.add('hidden');
+  document.getElementById('camBtn').textContent = 'Open camera';
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); });
+
+let scanBusy = false;
+async function camAction() {
+  const v = document.getElementById('camVideo');
+  const status = document.getElementById('scanStatus');
+  if (!v.srcObject) {
+    try {
+      v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      if (document.getElementById('priceModal').classList.contains('hidden')) return stopCamera();
+      document.getElementById('camBox').classList.remove('hidden');
+      document.getElementById('camBtn').textContent = 'Scan card';
+      status.textContent = 'Line the card up inside the gold frame.';
+    } catch {
+      status.textContent = 'Camera unavailable. Allow camera access, or use a photo.';
+    }
+    return;
+  }
+  if (scanBusy || !v.videoWidth) return;
+  // Capture only what the frame shows (the video is cropped to card shape)
+  const ratio = 63 / 88;
+  let w = v.videoWidth, hgt = w / ratio;
+  if (hgt > v.videoHeight) { hgt = v.videoHeight; w = hgt * ratio; }
+  const c = document.createElement('canvas');
+  c.width = w * 0.92; c.height = hgt * 0.92;
+  c.getContext('2d').drawImage(v, (v.videoWidth - c.width) / 2, (v.videoHeight - c.height) / 2, c.width, c.height, 0, 0, c.width, c.height);
+  await readCard(c);
+}
+
+async function scanCard(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (file) await readCard(file);
+}
+
+async function readCard(source) {
+  if (scanBusy) return;
+  scanBusy = true;
+  const status = document.getElementById('scanStatus');
+  const lang = document.getElementById('scanLang').value;
+  status.textContent = 'Reading card... the first scan takes longer.';
+  try {
+    if (!window.Tesseract) await new Promise((ok, fail) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      s.onload = ok; s.onerror = fail; document.head.appendChild(s);
+    });
+    const img = await createImageBitmap(source);
+    const crop = (y, h) => {
+      const c = document.createElement('canvas');
+      c.width = 1200;
+      c.height = Math.round(1200 * img.height * h / img.width);
+      c.getContext('2d').drawImage(img, 0, img.height * y, img.width, img.height * h, 0, 0, c.width, c.height);
+      return c;
+    };
+    const worker = await Tesseract.createWorker(lang === 'ja' ? 'jpn' : 'eng');
+    const top = (await worker.recognize(crop(0, 0.18))).data.text;
+    const bottom = (await worker.recognize(crop(0.82, 0.18))).data.text;
+    await worker.terminate();
+    const words = lang === 'ja'
+      ? (top.replace(/\s/g, '').match(/[\u3040-\u30ff\u4e00-\u9fff]+/g) || [])
+      : (top.match(/[A-Za-z'é-]{3,}/g) || []).filter(w => !/^(basic|stage|evolves|from)$/i.test(w));
+    document.getElementById('scanName').value = words.sort((a, b) => b.length - a.length)[0] || '';
+    const num = bottom.match(/(\d{1,3})\s*\/\s*\d{1,3}/);
+    document.getElementById('scanNum').value = num ? num[1] : '';
+    if (document.getElementById('scanName').value) await checkPrice();
+    else status.textContent = "Couldn't read the name. Scan again or type it.";
+  } catch {
+    status.textContent = "Couldn't read the card. Type the name instead.";
+  }
+  scanBusy = false;
+}
+
+async function checkPrice() {
+  const lang = document.getElementById('scanLang').value;
+  const name = document.getElementById('scanName').value.trim();
+  const num = document.getElementById('scanNum').value.trim().split('/')[0];
+  const status = document.getElementById('scanStatus');
+  const out = document.getElementById('scanResults');
+  out.innerHTML = '';
+  if (!name) { status.textContent = 'Type the card name first.'; return; }
+  status.textContent = 'Searching...';
+  try {
+    let list = await (await fetch(`https://api.tcgdex.net/v2/${lang}/cards?name=${encodeURIComponent(name)}`)).json();
+    list = list.filter(c => !/^([AB]\d|P-[AB])/.test(c.id));
+    const same = v => String(v).replace(/^0+/, '').toLowerCase() === num.replace(/^0+/, '').toLowerCase();
+    if (num) list = list.filter(c => same(c.localId));
+    scanHits = await Promise.all(list.slice(-8).reverse().map(async c => ({ ...(await cardPrice(lang, c.id)), lang })));
+    status.textContent = !list.length ? 'No match. Try a shorter name or clear the number.' : list.length > 8 ? `Showing 8 of ${list.length}. Add the card number to narrow it.` : '';
+    out.innerHTML = scanHits.map((d, i) => `<div class="flex gap-2 items-center border-b border-emerald-900 py-2">
+      ${d.image ? `<img src="${escT(d.image)}/low.webp" alt="" class="w-12 rounded">` : ''}
+      <div class="flex-1"><b class="text-white">${escT(d.name)}</b><br>${escT(d.set && d.set.name)} #${escT(d.localId)}<br><b class="text-gold-300">${escT(formatPrice(d.usd))}</b></div>
+      <div class="flex flex-col gap-1"><button onclick="saveScanned(${i}, this)" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold">+ Collection</button>
+      <button onclick="trackCard(${i})" class="px-2 py-1 rounded-lg border border-emerald-700">Track</button></div></div>`).join('');
+  } catch {
+    status.textContent = "Couldn't get prices. Check your connection.";
+  }
+}
+
+// Saves the match with TCGdex's official picture, not the user's photo
+function saveScanned(i, btn) {
+  const d = scanHits[i];
+  const id = d.lang === 'ja' ? `ja:${d.id}` : d.id;
+  let c = cards.find(x => x.id === id);
+  if (!c) {
+    const setName = (d.set && d.set.name) || 'Unknown Set';
+    c = {
+      id, name: d.name, setId: 'api', folder: activeFolder(),
+      setName: d.lang === 'ja' ? `${setName} (JP)` : setName,
+      number: d.localId || '?',
+      cardType: d.category === 'Trainer' || d.category === 'Energy' ? d.category : 'Pokémon',
+      subtype: (d.types && d.types[0]) || '',
+      rarity: d.rarity || 'Unknown', variant: 'Normal',
+      image: d.image ? `${d.image}/low.webp` : cardPlaceholder(d.name),
+      owned: false, qty: 0, marketUsd: d.usd, paidUsd: null, notes: ''
+    };
+    cards.unshift(c);
+  }
+  c.owned = true;
+  c.qty = Math.max(1, c.qty || 0);
+  saveState();
+  renderAll();
+  btn.textContent = '✓ Saved';
+  btn.disabled = true;
+}
+
+function trackCard(i) {
+  const d = scanHits[i], list = getTracked();
+  if (list.some(t => t.id === d.id && t.lang === d.lang)) return alert('Already tracked.');
+  list.unshift({ id: d.id, lang: d.lang, name: d.name, set: d.set && d.set.name, hist: d.usd == null ? [] : [[today(), d.usd]] });
+  setTracked(list);
+  renderTracked();
+}
+function untrack(i) { const l = getTracked(); l.splice(i, 1); setTracked(l); renderTracked(); }
+
+function renderTracked() {
+  document.getElementById('trackList').innerHTML = getTracked().map((t, i) => {
+    const v = t.hist.map(h => h[1]);
+    const last = v.length ? v[v.length - 1] : null;
+    const pct = v.length > 1 && v[0] ? (last - v[0]) / v[0] * 100 : null;
+    const min = Math.min(...v), span = Math.max(...v) - min || 1;
+    const pts = v.map((p, k) => `${k / (v.length - 1) * 100},${28 - (p - min) / span * 26}`).join(' ');
+    return `<div class="border-b border-emerald-900 py-2">
+      <div class="flex justify-between gap-2"><span><b class="text-white">${escT(t.name)}</b> ${t.lang === 'ja' ? '(JP)' : ''}<br>${escT(t.set)}</span>
+      <span class="text-right"><b class="text-gold-300">${escT(formatPrice(last))}</b><br>${pct == null ? 'New' : (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%'}</span></div>
+      ${v.length > 1 ? `<svg viewBox="0 0 100 30" preserveAspectRatio="none" class="w-full h-8"><polyline points="${pts}" fill="none" stroke="#eab308" vector-effect="non-scaling-stroke" stroke-width="2"/></svg>` : ''}
+      <button onclick="untrack(${i})" class="underline text-emerald-300">Remove</button></div>`;
+  }).join('') || '<p class="text-emerald-300">Nothing tracked yet. Check a price, then tap Track.</p>';
+}
+
+async function updateTracked() {
+  for (const t of getTracked()) {
+    if (t.hist.length && t.hist[t.hist.length - 1][0] === today()) continue;
+    try {
+      const d = await cardPrice(t.lang, t.id);
+      if (d.usd == null) continue;
+      const list = getTracked();
+      const e = list.find(x => x.id === t.id && x.lang === t.lang);
+      if (!e) continue;
+      e.hist = [...e.hist, [today(), d.usd]].slice(-180);
+      setTracked(list);
+    } catch {}
+  }
+}
+
+function openPriceModal() {
+  openModal('priceModal');
+  renderTracked();
+  updateTracked().then(renderTracked);
+}
+updateTracked();
+</script>
 
 </body>
 </html>
