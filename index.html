@@ -536,6 +536,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <button id="btnSelectMode" onclick="toggleSelectMode()" class="px-2.5 py-1 rounded-lg border border-emerald-800 bg-obsidian-950 text-emerald-200 hover:border-gold-400/60 transition">Select Cards</button>
+          <button onclick="openModal('customModal')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">+ Add Card</button>
           <button onclick="openAllSetsModal()" class="px-2.5 py-1 rounded-lg border border-gold-500/50 bg-gold-500/10 text-gold-300 font-semibold hover:bg-gold-500/20 transition">All Sets</button>
           <button onclick="exportData()" class="px-2.5 py-1 rounded-lg border border-emerald-800 bg-obsidian-950 text-emerald-200 hover:border-gold-400/60 transition">Export JSON</button>
           <label class="cursor-pointer px-2.5 py-1 rounded-lg border border-emerald-800 bg-obsidian-950 text-emerald-200 hover:border-gold-400/60 transition">
@@ -2015,38 +2016,89 @@
       openModal('packModal');
     }
 
-    function startPackOpening() {
+    async function startPackOpening() {
       const setId = document.getElementById('packSetSelect').value;
       const setMeta = SET_CATALOG.find(s => s.id === setId) || SET_CATALOG[0];
-      const pool = cards.filter(c => c.setId === setId || c.setName === setMeta.name);
-      const source = pool.length >= 3 ? pool : cards;
+      const statusEl = document.getElementById('packStatus');
+      const stage = document.getElementById('packStage');
+      statusEl.textContent = `Opening ${setMeta.name}... loading cards from this set only!`;
+      stage.innerHTML = '';
+      document.getElementById('btnFlipAllPack').classList.add('hidden');
+      document.getElementById('btnSavePackPulls').classList.add('hidden');
+
+      let source = cards.filter(c => c.setId === setId || c.setName.toLowerCase() === setMeta.name.toLowerCase());
+
+      // Always fetch directly from TCGdex for the selected set if binder doesn't have enough cards from it
+      if (source.length < 5) {
+        try {
+          const tId = setMeta.tcgdexId || setMeta.id;
+          const res = await fetch(`https://api.tcgdex.net/v2/en/sets/${encodeURIComponent(tId)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.cards) && data.cards.length > 0) {
+              source = data.cards.map(c => ({
+                id: c.id,
+                name: c.name,
+                number: c.localId || '?',
+                setId: setMeta.id,
+                setName: data.name || setMeta.name,
+                cardType: 'Pokémon',
+                rarity: 'Common',
+                marketUsd: 2.5,
+                image: c.image ? `${c.image}/low.webp` : cardPlaceholder(c.name, setMeta.code)
+              }));
+            }
+          }
+        } catch {}
+      }
+
+      // If still empty (pre-release / offline), use strictly that set's fallback preview — NEVER mix other sets
+      if (source.length === 0) {
+        const fb = FALLBACK_PREVIEWS[setId] || [
+          { id: `${setId}-001`, name: `${setMeta.name} Chase ex`, number: '001/120', rarity: 'Special Illustration Rare', cardType: 'Pokémon', marketUsd: 65 },
+          { id: `${setId}-012`, name: `${setMeta.name} Stage 1`, number: '012/120', rarity: 'Uncommon', cardType: 'Pokémon', marketUsd: 2 },
+          { id: `${setId}-025`, name: `${setMeta.name} Basic`, number: '025/120', rarity: 'Common', cardType: 'Pokémon', marketUsd: 1 },
+          { id: `${setId}-040`, name: `${setMeta.name} Trainer`, number: '040/120', rarity: 'Uncommon', cardType: 'Trainer', marketUsd: 3 },
+          { id: `${setId}-088`, name: `${setMeta.name} Holo Rare`, number: '088/120', rarity: 'Rare', cardType: 'Pokémon', marketUsd: 8 }
+        ];
+        source = fb.map(f => ({
+          ...f,
+          setId: setMeta.id,
+          setName: setMeta.name,
+          image: cardPlaceholder(f.name, setMeta.code)
+        }));
+      }
+
+      // Pick 5 unique cards (or repeat only within this same set if set has <5)
+      const shuffled = source.slice().sort(() => Math.random() - 0.5);
       currentPackPulls = [];
       for (let i = 0; i < 5; i++) {
-        const base = source[Math.floor(Math.random() * source.length)];
+        const base = shuffled[i % shuffled.length];
         const isRare = i === 4 || (base.rarity || '').toLowerCase().includes('rare') || (base.rarity || '').toLowerCase().includes('illustration');
         currentPackPulls.push({
           ...base,
           id: 'pull-' + Date.now() + '-' + i,
           setId: setMeta.id,
-          setName: base.setName || setMeta.name,
+          setName: setMeta.name,
           isRare
         });
       }
-      document.getElementById('packStatus').textContent = 'Tap each card to flip it! Gold glow = Rare Pull.';
+
+      statusEl.textContent = `5 cards from ${setMeta.name} (${setMeta.year}) — tap each card to flip! Gold glow = Rare Pull.`;
       document.getElementById('btnFlipAllPack').classList.remove('hidden');
       document.getElementById('btnSavePackPulls').classList.remove('hidden');
-      const stage = document.getElementById('packStage');
       stage.innerHTML = currentPackPulls.map((c, idx) => `
         <div class="flip-scene">
           <div id="packCard-${idx}" class="flip-card" onclick="flipPackCard(${idx})">
             <div class="flip-face flip-back">
-              <div class="w-10 h-10 rounded-full border-2 border-gold-400 flex items-center justify-center text-gold-300 font-extrabold text-sm">P</div>
+              <div class="w-10 h-10 rounded-full border-2 border-gold-400 flex items-center justify-center text-gold-300 font-extrabold text-sm">${setMeta.code}</div>
               <span class="mt-2 text-[9px] font-bold tracking-widest text-emerald-300">TAP TO FLIP</span>
             </div>
             <div class="flip-face flip-front ${c.isRare ? 'rare-glow' : ''}">
-              <img src="${c.image || cardPlaceholder(c.name)}" onerror="this.src='${cardPlaceholder(c.name)}'" class="w-full h-full object-contain bg-black/50" />
+              <img src="${c.image || cardPlaceholder(c.name, setMeta.code)}" onerror="this.src='${cardPlaceholder(c.name, setMeta.code)}'" class="w-full h-full object-contain bg-black/50" />
               <div class="absolute bottom-0 inset-x-0 bg-black/80 px-1.5 py-1 text-center">
                 <p class="text-[9px] font-bold text-white truncate">${c.name}</p>
+                <p class="text-[8px] text-emerald-200/80 truncate">${c.setName}</p>
                 <p class="text-[8px] ${c.isRare ? 'text-gold-300 font-extrabold' : 'text-emerald-300'}">${c.isRare ? '★ RARE PULL' : (c.rarity || 'Common')}</p>
               </div>
             </div>
