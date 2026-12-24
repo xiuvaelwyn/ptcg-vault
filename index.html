@@ -2266,6 +2266,23 @@
 
     // === 1. PACK OPENING ANIMATION ===
     let currentPackPulls = [];
+    async function changePackLang() {
+      if (document.getElementById('packLang').value === 'en') return openPackModal();
+      const sel = document.getElementById('packSetSelect');
+      const status = document.getElementById('packStatus');
+      document.getElementById('packStage').innerHTML = '';
+      document.getElementById('btnFlipAllPack').classList.add('hidden');
+      sel.innerHTML = '';
+      status.textContent = 'Loading Japanese sets...';
+      try {
+        const list = await (await fetch('https://api.tcgdex.net/v2/ja/sets')).json();
+        sel.innerHTML = list.reverse().map(s => `<option value="${s.id}">${s.name} (${s.id})</option>`).join('');
+        status.textContent = 'Ready to rip a pack!';
+      } catch {
+        status.textContent = "Couldn't load Japanese sets. Check your connection.";
+      }
+    }
+
     function openPackModal() {
       const sel = document.getElementById('packSetSelect');
       sel.innerHTML = SET_CATALOG.map(s => {
@@ -2281,17 +2298,38 @@
 
     async function startPackOpening() {
       const setId = document.getElementById('packSetSelect').value;
-      const setMeta = SET_CATALOG.find(s => s.id === setId) || SET_CATALOG[0];
+      const ja = document.getElementById('packLang').value === 'ja';
+      if (ja && !setId) return;
+      let setMeta = ja ? { id: setId, name: setId, code: 'JP', year: 'JP' } : SET_CATALOG.find(s => s.id === setId) || SET_CATALOG[0];
       const statusEl = document.getElementById('packStatus');
       const stage = document.getElementById('packStage');
       statusEl.textContent = `Opening ${setMeta.name}... loading cards from this set only!`;
       stage.innerHTML = '';
       document.getElementById('btnFlipAllPack').classList.add('hidden');
 
-      let source = cards.filter(c => c.setId === setId || c.setName.toLowerCase() === setMeta.name.toLowerCase());
+      let source = ja ? [] : cards.filter(c => c.setId === setId || c.setName.toLowerCase() === setMeta.name.toLowerCase());
+      if (ja) {
+        try {
+          const res = await fetch(`https://api.tcgdex.net/v2/ja/sets/${encodeURIComponent(setId)}`);
+          const data = await res.json();
+          setMeta = { ...setMeta, name: data.name };
+          const all = data.cards || [];
+          const pictured = all.filter(c => c.image);
+          source = (pictured.length >= 5 ? pictured : all).map(c => ({
+            name: c.name,
+            setName: `${data.name} (JP)`,
+            rarity: 'Unknown',
+            image: c.image ? `${c.image}/low.webp` : cardPlaceholder(c.name)
+          }));
+        } catch {}
+        if (!source.length) {
+          statusEl.textContent = "Couldn't load cards for that Japanese set.";
+          return;
+        }
+      }
 
       // Always fetch directly from TCGdex for the selected set if binder doesn't have enough cards from it
-      if (source.length < 5) {
+      if (!ja && source.length < 5) {
         try {
           const tId = setMeta.tcgdexId || setMeta.id;
           const res = await fetch(`https://api.tcgdex.net/v2/en/sets/${encodeURIComponent(tId)}`);
@@ -2634,6 +2672,10 @@
         </div>
         <button onclick="closeModal('packModal')" class="h-8 w-8 rounded-lg bg-obsidian-800 text-emerald-200">&times;</button>
       </div>
+      <select id="packLang" onchange="changePackLang()" aria-label="Pack language" class="w-full mb-2 rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-xs text-gold-300 font-bold">
+        <option value="en">English pack</option>
+        <option value="ja">Japanese pack (日本語)</option>
+      </select>
       <div class="flex flex-wrap gap-2 mb-3 text-xs">
         <select id="packSetSelect" class="flex-1 min-w-[160px] rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white"></select>
         <button onclick="startPackOpening()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 text-white font-extrabold">Rip Pack (5 Cards)</button>
