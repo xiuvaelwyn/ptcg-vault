@@ -1107,6 +1107,7 @@
                 <span class="px-1.5 py-0.5 rounded bg-black/40 text-gold-300">${s.code}</span>
                 <span class="text-white/80">${s.year}${s.preRelease ? ' • PRE' : ''}</span>
               </div>
+              ${logoImg(s)}
               <p class="mt-1.5 text-sm font-extrabold text-white">${s.name}</p>
               <p class="text-[10px] text-emerald-100/80">${s.era}</p>
               <p class="text-[10px] ${s.accent} mt-0.5">${totalCount ? `${ownedCount}/${totalCount} in binder` : 'Not in binder yet'}</p>
@@ -1567,6 +1568,7 @@
               <span class="text-white/80">${meta.year}</span>
             </div>
             <div class="my-2">
+              ${logoImg(meta)}
               <p class="text-xs font-extrabold text-white truncate">${name}</p>
               <p class="text-[10px] text-emerald-100/80">${owned}/${items.length} owned • ${formatPrice(valUsd)}</p>
             </div>
@@ -1883,6 +1885,7 @@
             <span class="px-1.5 py-0.5 rounded bg-black/40 text-gold-300">${s.code}</span>
             <span class="text-white/80">${s.year}</span>
           </div>
+          ${logoImg(s)}
           <p class="mt-2 text-xs font-extrabold text-white truncate">${s.name}</p>
           <p class="text-[10px] ${s.accent} truncate">${s.preRelease ? 'PRE-RELEASE' : (s.jp || s.era)}</p>
         </button>`).join('');
@@ -1897,7 +1900,13 @@
     async function fetchCardsFromApi() {
       const setId = document.getElementById('browseSetSelect').value;
       const query = document.getElementById('browseSearchInput').value.trim();
-      if (setId === 'all' || query) return fetchAllSets(query);
+      if (setId === 'all') return fetchAllSets(query);
+      const picked = SET_CATALOG.find(s => s.id === setId);
+      if (picked && picked.preRelease) {
+        document.getElementById('browseResults').innerHTML = '';
+        document.getElementById('browseStatus').textContent = `${picked.name} isn't out yet (due ${picked.releaseDate}). No card list to load.`;
+        return;
+      }
       const setMeta = SET_CATALOG.find(s => s.id === setId) || SET_CATALOG[0];
       const statusEl = document.getElementById('browseStatus');
       const resultsEl = document.getElementById('browseResults');
@@ -1910,11 +1919,11 @@
 
       try {
         let items = [];
-          const tId = setMeta.tcgdexId || setMeta.id;
+          const tId = setMeta.tcgdexId || await findSetId(setMeta.name, controller.signal);
           const res = await fetch(`https://api.tcgdex.net/v2/en/sets/${encodeURIComponent(tId)}`, { signal: controller.signal });
           if (!res.ok) throw new Error('Not indexed yet');
           const data = await res.json();
-          items = (data.cards || []).map(c => ({
+          items = (data.cards || []).filter(c => c.name.toLowerCase().includes(query.toLowerCase())).map(c => ({
             id: c.id,
             name: c.name,
             number: c.localId || '?',
@@ -1925,6 +1934,10 @@
             marketUsd: null
           }));
         clearTimeout(timer);
+        if (!items.length && query) {
+          statusEl.textContent = `No "${query}" cards in ${setMeta.name}. Choose All Sets to search everywhere.`;
+          return;
+        }
         if (!items.length) throw new Error('Empty');
         statusEl.textContent = `Showing ${items.length} cards from TCGdex.`;
         renderBrowseItems(items, setMeta.id);
@@ -1932,6 +1945,40 @@
         clearTimeout(timer);
         statusEl.textContent = `Couldn't load ${setMeta.name}. Check your connection, or the set isn't on TCGdex yet. You can still use + Custom.`;
       }
+    }
+
+    // Look up TCGdex's own ID by set name, for sets without a known ID
+    async function findSetId(name, signal) {
+      const res = await fetch('https://api.tcgdex.net/v2/en/sets', { signal });
+      if (!res.ok) throw new Error('API error');
+      const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const want = norm(name);
+      const list = await res.json();
+      const hit = list.find(s => norm(s.name) === want) || list.find(s => norm(s.name).includes(want));
+      if (!hit) throw new Error('Not indexed yet');
+      return hit.id;
+    }
+
+    function logoImg(s) {
+      return s && s.logo ? `<img src="${s.logo}.webp" alt="" loading="lazy" onerror="this.remove()" class="mt-2 h-10 w-full object-contain object-left" />` : '';
+    }
+
+    async function loadSetLogos() {
+      try {
+        const res = await fetch('https://api.tcgdex.net/v2/en/sets');
+        if (!res.ok) return;
+        const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const list = await res.json();
+        SET_CATALOG.forEach(s => {
+          const hit = list.find(x => x.id === s.tcgdexId) || list.find(x => norm(x.name) === norm(s.name));
+          if (hit && hit.logo) s.logo = hit.logo;
+        });
+        const sel = document.getElementById('browseSetSelect');
+        const chosen = sel.value;
+        populateBrowseModal();
+        sel.value = chosen;
+        renderSetShelf();
+      } catch {}
     }
 
     let allResults = [];
@@ -1947,7 +1994,7 @@
         const [cardRes, setRes] = await Promise.all([fetch(url), fetch('https://api.tcgdex.net/v2/en/sets')]);
         if (!cardRes.ok || !setRes.ok) throw new Error('API error');
         const names = Object.fromEntries((await setRes.json()).map(s => [s.id, s.name]));
-        allResults = (await cardRes.json()).map(c => ({
+        allResults = (await cardRes.json()).filter(c => !/^([AB]\d|P-[AB])/.test(c.id)).map(c => ({
           id: c.id,
           name: c.name,
           number: c.localId || '?',
@@ -2481,6 +2528,7 @@
     renderAll();
     setupPWA();
     fillMissingPrices();
+    loadSetLogos();
   </script>
 
 
