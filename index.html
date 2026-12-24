@@ -399,9 +399,6 @@
         <button id="installBtn" onclick="triggerInstall()" class="hidden px-2.5 py-1.5 rounded-lg bg-gold-500 text-obsidian-950 font-bold text-xs hover:bg-gold-400 transition">
           Install App
         </button>
-        <button onclick="openModal('installModal')" class="px-2.5 py-1.5 rounded-lg border border-emerald-700 bg-obsidian-900 text-emerald-200 text-xs font-semibold hover:border-gold-400/60 transition">
-          Install
-        </button>
         <button onclick="openSnapModal()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-gold-500 to-amber-400 hover:from-gold-400 hover:to-amber-300 text-obsidian-950 text-xs font-extrabold transition shadow flex items-center gap-1">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
@@ -411,9 +408,6 @@
         </button>
         <button onclick="openModal('browseModal')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow">
           + Browse Set
-        </button>
-        <button onclick="openModal('customModal')" class="px-3 py-1.5 rounded-lg border border-gold-500/50 bg-gold-500/10 hover:bg-gold-500/20 text-gold-300 text-xs font-bold transition">
-          + Custom
         </button>
         <button id="authHeaderBtn" onclick="handleAuthHeaderClick()" class="px-2.5 py-1.5 rounded-lg border border-emerald-700 bg-obsidian-900 text-emerald-200 text-xs font-semibold hover:border-gold-400/60 transition">
           Sign In
@@ -683,7 +677,9 @@
         <select id="browseSetSelect" class="sm:col-span-2 rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-xs text-white focus:border-gold-400 focus:outline-none"></select>
         <input id="browseSearchInput" type="text" placeholder="Search e.g. Zorua..." class="rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-xs text-white placeholder-emerald-600 focus:border-gold-400 focus:outline-none" />
       </div>
-      <button onclick="fetchCardsFromApi()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs mb-3 transition">Fetch Cards</button>
+      <div class="flex gap-2 mb-3">
+        <button onclick="fetchCardsFromApi()" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">Fetch Cards</button>
+      </div>
 
       <div class="mb-3">
         <p class="text-[10px] uppercase tracking-wider text-emerald-400/80 font-bold mb-1.5">Featured Expansions (Tap Pack to Load)</p>
@@ -832,7 +828,7 @@
         <button id="tabSignup" onclick="switchAuthTab('signup')" class="flex-1 py-1.5 rounded-lg font-semibold text-emerald-300">Sign Up</button>
       </div>
       <div class="space-y-2.5 text-xs">
-        <input id="authUsername" type="text" placeholder="Username (e.g. xiuvaelwyn)" class="w-full rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white focus:border-gold-400 focus:outline-none" />
+        <input id="authUsername" type="text" placeholder="Username (e.g. trainer123)" class="w-full rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white focus:border-gold-400 focus:outline-none" />
         <input id="authPassword" type="password" placeholder="Password (min 4 chars)" class="w-full rounded-xl border border-emerald-800 bg-obsidian-950 px-3 py-2 text-white focus:border-gold-400 focus:outline-none" />
         <p id="authError" class="hidden text-[11px] text-rose-400 font-semibold"></p>
         <button id="authSubmitBtn" onclick="submitAuth()" class="w-full py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-extrabold transition">Log In</button>
@@ -874,6 +870,20 @@
       <div id="allSetsGrid" class="scroll-pane flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 pr-1"></div>
     </div>
   </div>
+  <div id="welcomeModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-gold-500/60 bg-obsidian-900 p-5 shadow-2xl">
+      <h3 class="text-base font-extrabold text-white mb-2">Welcome to PTCG Vault</h3>
+      <ol class="list-decimal pl-5 space-y-1 text-xs text-emerald-100 mb-3">
+        <li>Pick a set in Browse Set.</li>
+        <li>Add the cards you want to track.</li>
+        <li>Mark the ones you own.</li>
+      </ol>
+      <p class="text-[11px] text-emerald-300/80 mb-4">Your collection is saved on this device only.</p>
+      <button onclick="finishWelcome(false)" class="w-full py-2.5 rounded-xl bg-gold-500 text-obsidian-950 font-extrabold text-xs">Start collecting</button>
+      <button onclick="finishWelcome(true)" class="w-full mt-2 py-2 text-emerald-300 text-xs underline">Try with sample cards</button>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'ptcg_vault_v3';
     const PREF_KEY = 'ptcg_vault_prefs_v3';
@@ -1163,12 +1173,14 @@
     function updateAuthUI() {
       const btn = document.getElementById('authHeaderBtn');
       if (!btn) return;
+      btn.classList.remove('hidden');
       if (currentUser) {
         btn.textContent = `@${currentUser} • Out`;
         btn.className = 'px-2.5 py-1.5 rounded-lg border border-gold-500/60 bg-gold-500/15 text-gold-300 text-xs font-bold hover:bg-gold-500/25 transition';
       } else {
         btn.textContent = 'Sign In';
         btn.className = 'px-2.5 py-1.5 rounded-lg border border-emerald-700 bg-obsidian-900 text-emerald-200 text-xs font-semibold hover:border-gold-400/60 transition';
+        if (!Object.keys(getUsers()).length) btn.classList.add('hidden');
       }
     }
 
@@ -1396,9 +1408,9 @@
       const keys = storageKeysForUser();
       try {
         const saved = localStorage.getItem(keys.cardsKey);
-        cards = saved ? JSON.parse(saved) : STARTER_CARDS.slice();
+        cards = saved ? JSON.parse(saved) : [];
       } catch {
-        cards = STARTER_CARDS.slice();
+        cards = [];
       }
       try {
         const p = localStorage.getItem(keys.prefsKey);
@@ -1712,6 +1724,10 @@
     function renderCollection() {
       const container = document.getElementById('collectionContainer');
       const filtered = getFilteredCards();
+      if (cards.length === 0) {
+        container.innerHTML = `<div class="rounded-2xl border border-emerald-900/70 bg-obsidian-900/70 p-10 text-center text-sm text-emerald-300/80"><p class="mb-3">Your vault is empty. Pick a set to add your first card.</p><button onclick="openModal('browseModal')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">Browse Sets</button></div>`;
+        return;
+      }
       if (filtered.length === 0) {
         container.innerHTML = `<div class="rounded-2xl border border-emerald-900/70 bg-obsidian-900/70 p-10 text-center text-sm text-emerald-300/80">No cards match your current filters.</div>`;
         return;
@@ -1859,7 +1875,7 @@
 
     function populateBrowseModal() {
       const sel = document.getElementById('browseSetSelect');
-      sel.innerHTML = SET_CATALOG.map(s => `<option value="${s.id}">${s.name} (${s.year})${s.preRelease ? ' • PRE-RELEASE' : ''}</option>`).join('');
+      sel.innerHTML = '<option value="all">All Sets</option>' + SET_CATALOG.map(s => `<option value="${s.id}">${s.name} (${s.year})${s.preRelease ? ' • PRE-RELEASE' : ''}</option>`).join('');
 
       const fp = document.getElementById('featuredPacks');
       fp.innerHTML = SET_CATALOG.slice(0, 8).map(s => `
@@ -1882,6 +1898,7 @@
     async function fetchCardsFromApi() {
       const setId = document.getElementById('browseSetSelect').value;
       const query = document.getElementById('browseSearchInput').value.trim();
+      if (setId === 'all' || query) return fetchAllSets(query);
       const setMeta = SET_CATALOG.find(s => s.id === setId) || SET_CATALOG[0];
       const statusEl = document.getElementById('browseStatus');
       const resultsEl = document.getElementById('browseResults');
@@ -1894,21 +1911,6 @@
 
       try {
         let items = [];
-        if (query) {
-          const res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(query)}`, { signal: controller.signal });
-          if (!res.ok) throw new Error('API error');
-          const data = await res.json();
-          items = (Array.isArray(data) ? data : []).slice(0, 60).map(c => ({
-            id: c.id,
-            name: c.name,
-            number: c.localId || '?',
-            setName: query ? 'Search Result' : setMeta.name,
-            image: c.image ? `${c.image}/low.webp` : cardPlaceholder(c.name, setMeta.code),
-            rarity: 'Unknown',
-            cardType: 'Pokémon',
-            marketUsd: null
-          }));
-        } else {
           const tId = setMeta.tcgdexId || setMeta.id;
           const res = await fetch(`https://api.tcgdex.net/v2/en/sets/${encodeURIComponent(tId)}`, { signal: controller.signal });
           if (!res.ok) throw new Error('Not indexed yet');
@@ -1923,7 +1925,6 @@
             cardType: 'Pokémon',
             marketUsd: null
           }));
-        }
         clearTimeout(timer);
         if (!items.length) throw new Error('Empty');
         statusEl.textContent = `Showing ${items.length} cards from TCGdex.`;
@@ -1931,6 +1932,45 @@
       } catch {
         clearTimeout(timer);
         statusEl.textContent = `Couldn't load ${setMeta.name}. Check your connection, or the set isn't on TCGdex yet. You can still use + Custom.`;
+      }
+    }
+
+    let allResults = [];
+    let allShown = 0;
+
+    async function fetchAllSets(query) {
+      const statusEl = document.getElementById('browseStatus');
+      const resultsEl = document.getElementById('browseResults');
+      statusEl.textContent = 'Loading all sets from TCGdex...';
+      resultsEl.innerHTML = '';
+      try {
+        const url = 'https://api.tcgdex.net/v2/en/cards' + (query ? `?name=${encodeURIComponent(query)}` : '');
+        const [cardRes, setRes] = await Promise.all([fetch(url), fetch('https://api.tcgdex.net/v2/en/sets')]);
+        if (!cardRes.ok || !setRes.ok) throw new Error('API error');
+        const names = Object.fromEntries((await setRes.json()).map(s => [s.id, s.name]));
+        allResults = (await cardRes.json()).map(c => ({
+          id: c.id,
+          name: c.name,
+          number: c.localId || '?',
+          setName: names[c.id.slice(0, c.id.lastIndexOf('-'))] || 'Unknown Set',
+          image: c.image ? `${c.image}/low.webp` : cardPlaceholder(c.name),
+          rarity: 'Unknown',
+          cardType: 'Pokémon',
+          marketUsd: null
+        }));
+        allShown = 0;
+        showMoreResults();
+      } catch {
+        statusEl.textContent = "Couldn't load cards. Check your connection and try again.";
+      }
+    }
+
+    function showMoreResults() {
+      allShown = Math.min(allShown + 60, allResults.length);
+      renderBrowseItems(allResults.slice(0, allShown), 'api');
+      document.getElementById('browseStatus').textContent = allResults.length ? `Showing ${allShown} of ${allResults.length} cards.` : 'No cards found.';
+      if (allShown < allResults.length) {
+        document.getElementById('browseResults').insertAdjacentHTML('beforeend', '<button onclick="showMoreResults()" class="col-span-full py-2 rounded-xl border border-emerald-700 text-emerald-200 text-xs font-bold">Load more</button>');
       }
     }
 
@@ -2407,7 +2447,19 @@
       }
     }
 
+    function finishWelcome(withSamples) {
+      localStorage.setItem('ptcg_vault_welcomed', '1');
+      closeModal('welcomeModal');
+      if (withSamples) {
+        cards = STARTER_CARDS.map(c => ({ ...c }));
+        saveState();
+        renderAll();
+      }
+    }
+
     loadState();
+    updateAuthUI();
+    if (!localStorage.getItem('ptcg_vault_welcomed') && !localStorage.getItem(storageKeysForUser().cardsKey)) openModal('welcomeModal');
     recordValueSnapshot();
     applyTheme();
     updateHeaderControls();
@@ -2550,6 +2602,9 @@
   <footer class="mx-auto max-w-6xl px-4 pt-6 pb-8 text-center">
     <div class="border-t border-emerald-900/70 pt-4 text-xs text-emerald-300/80">
       App by <span class="font-bold text-gold-300">Arth</span>
+      <p class="mt-2">Your collection is saved on this device. Export a backup regularly.</p>
+      <p class="mt-1">Unofficial fan-made app, not affiliated with Nintendo or The Pokémon Company.</p>
+      <button onclick="openModal('installModal')" class="mt-2 underline">How to install</button>
     </div>
   </footer>
 

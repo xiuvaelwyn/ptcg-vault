@@ -1,4 +1,4 @@
-const CACHE = 'ptcg-vault-v13';
+const CACHE = 'ptcg-vault-v14';
 const TAILWIND = 'https://cdn.tailwindcss.com/';
 
 self.addEventListener('install', e => {
