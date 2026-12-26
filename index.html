@@ -2384,11 +2384,12 @@
     }
 
     function exportData() {
-      const blob = new Blob([JSON.stringify({ cards, prefs }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ cards, prefs, tracker: getTracked() }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'ptcg-vault-backup.json';
+      a.download = `ptcg-vault-backup-${new Date().toLocaleDateString('en-CA')}.json`;
       a.click();
+      markBackedUp();
     }
 
     function importData(e) {
@@ -2398,16 +2399,22 @@
       reader.onload = ev => {
         try {
           const data = JSON.parse(ev.target.result);
-          if (Array.isArray(data.cards)) cards = data.cards;
+          if (!Array.isArray(data.cards)) throw new Error('No cards');
+          if (cards.length && !confirm(`Replace your ${cards.length} card(s) with the ${data.cards.length} in this backup?`)) return;
+          cards = data.cards;
           if (data.prefs) prefs = { ...prefs, ...data.prefs };
+          if (Array.isArray(data.tracker)) setTracked(data.tracker);
           saveState();
+          updateHeaderControls();
           renderAll();
+          markBackedUp();
           alert('Collection imported successfully!');
         } catch {
           alert('Invalid backup file.');
         }
       };
       reader.readAsText(file);
+      e.target.value = '';
     }
 
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
@@ -2523,6 +2530,7 @@
           const all = data.cards || [];
           const pictured = all.filter(c => c.image);
           source = (pictured.length >= size ? pictured : all).map(c => ({
+            id: c.id,
             name: c.name,
             setName: `${data.name} (JP)`,
             rarity: 'Unknown',
@@ -2550,8 +2558,8 @@
                 setId: setMeta.id,
                 setName: data.name || setMeta.name,
                 cardType: 'Pokémon',
-                rarity: 'Common',
-                marketUsd: 2.5,
+                rarity: 'Unknown',
+                marketUsd: null,
                 image: c.image ? `${c.image}/low.webp` : cardPlaceholder(c.name, setMeta.code)
               }));
             }
@@ -2581,15 +2589,33 @@
       currentPackPulls = [];
       for (let i = 0; i < size; i++) {
         const base = shuffled[i % shuffled.length];
-        const isRare = i === size - 1 || (base.rarity || '').toLowerCase().includes('rare') || (base.rarity || '').toLowerCase().includes('illustration');
         currentPackPulls.push({
           ...base,
           id: 'pull-' + Date.now() + '-' + i,
           setId: setMeta.id,
           setName: setMeta.name,
-          isRare
+          sourceId: base.id
         });
       }
+
+      // Use each card's real rarity; only Double Rare and above counts as a rare pull
+      statusEl.textContent = 'Checking rarities...';
+      await Promise.all(currentPackPulls.map(async c => {
+        if (c.sourceId) {
+          try {
+            const id = String(c.sourceId).replace(/^ja:/, '');
+            const res = await fetch(`https://api.tcgdex.net/v2/${ja ? 'ja' : 'en'}/cards/${encodeURIComponent(id)}`);
+            if (res.ok) {
+              const d = await res.json();
+              if (d.rarity && d.rarity !== 'None') c.rarity = d.rarity;
+              // Number above the printed set total means a secret rare, even with no rarity listed
+              const total = d.set && d.set.cardCount && d.set.cardCount.official;
+              if (total && parseInt(d.localId, 10) > total) c.secret = true;
+            }
+          } catch {}
+        }
+        c.isRare = Boolean(c.secret) || /double|triple|super|art rare|illustration|ultra|hyper|secret|shiny|ace spec|mega/i.test(c.rarity) || /^(RR|RRR|AR|SR|SAR|UR|HR)$/i.test(c.rarity);
+      }));
 
       stage.innerHTML = `<div class="pack-wrap">${setMeta.code}</div>`;
       await new Promise(done => setTimeout(done, 1100));
@@ -2607,7 +2633,7 @@
               <div class="absolute bottom-0 inset-x-0 bg-black/80 px-1.5 py-1 text-center">
                 <p class="text-[9px] font-bold text-white truncate">${c.name}</p>
                 <p class="text-[8px] text-emerald-200/80 truncate">${c.setName}</p>
-                <p class="text-[8px] ${c.isRare ? 'text-gold-300 font-extrabold' : 'text-emerald-300'}">${c.isRare ? '★ RARE PULL' : (c.rarity || 'Common')}</p>
+                <p class="text-[8px] ${c.isRare ? 'text-gold-300 font-extrabold' : 'text-emerald-300'}">${c.isRare ? `★ ${c.rarity === 'Unknown' ? 'Secret Rare' : c.rarity}` : (c.rarity === 'Unknown' ? '' : c.rarity)}</p>
               </div>
             </div>
           </div>
@@ -3236,5 +3262,28 @@ function openPriceModal() {
 updateTracked();
 </script>
 
+<div id="backupBar" class="hidden fixed bottom-3 inset-x-3 z-40 mx-auto max-w-md rounded-xl border border-gold-500/60 bg-obsidian-900 p-3 text-xs text-emerald-100 shadow-2xl">
+  <p id="backupText" class="mb-2"></p>
+  <button onclick="exportData()" class="px-3 py-1.5 rounded-lg bg-gold-500 text-obsidian-950 font-extrabold">Back up now</button>
+  <button onclick="snoozeBackup()" class="px-3 py-1.5 text-emerald-300 underline">Tomorrow</button>
+</div>
+<script>
+// Remind every 7 days, since the collection only lives in this browser
+const DAY_MS = 86400000;
+const backupKey = () => storageKeysForUser().cardsKey + '_backup';
+function readBackup() { try { return JSON.parse(localStorage.getItem(backupKey())) || {}; } catch { return {}; } }
+function writeBackup(v) { try { localStorage.setItem(backupKey(), JSON.stringify(v)); } catch {} }
+function markBackedUp() { writeBackup({ last: Date.now() }); document.getElementById('backupBar').classList.add('hidden'); }
+function snoozeBackup() { writeBackup({ ...readBackup(), snooze: Date.now() + DAY_MS }); document.getElementById('backupBar').classList.add('hidden'); }
+function checkBackup() {
+  const b = readBackup();
+  const due = cards.length > 0 && Date.now() > (b.snooze || 0) && Date.now() - (b.last || 0) > 7 * DAY_MS;
+  document.getElementById('backupText').textContent = b.last
+    ? `Last backup was ${Math.floor((Date.now() - b.last) / DAY_MS)} days ago.`
+    : "You haven't backed up your collection yet.";
+  document.getElementById('backupBar').classList.toggle('hidden', !due);
+}
+checkBackup();
+</script>
 </body>
 </html>
