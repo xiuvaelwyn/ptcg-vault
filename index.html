@@ -368,6 +368,26 @@
   @keyframes deal{from{opacity:0;transform:translateY(50px) scale(.6) rotate(-8deg)}}
   @media (prefers-reduced-motion:reduce){.scan-line,.pack-wrap,.deal{animation:none}}
 </style>
+<style id="look">
+  body{padding-bottom:84px}
+  body:not(.theme-light){background:radial-gradient(circle at 10% 0%,#0f766e66,transparent 40%),radial-gradient(circle at 95% 30%,#7c3aed4d,transparent 40%),radial-gradient(circle at 30% 90%,#ca8a0440,transparent 45%),#04100d!important;background-attachment:fixed!important}
+  body:not(.theme-light) header{background:linear-gradient(120deg,#064e3bf2,#1e1b4bf2 60%,#422006f2)!important;border-bottom:3px solid transparent!important;border-image:linear-gradient(90deg,#10b981,#eab308,#ec4899,#8b5cf6) 1}
+  header h1{font-size:1.6rem;text-shadow:0 0 18px #eab30899}
+  .rounded-2xl{box-shadow:0 10px 30px #0008,inset 0 1px 0 #ffffff14;border-color:#eab30855!important}
+  button{transition:transform .12s,filter .12s}button:active{transform:scale(.95);filter:brightness(1.3)}
+  [onclick="openPackModal()"],[onclick="openBinderModal()"],[onclick="openRewardsModal()"],[onclick="openValueModal()"],[onclick="openShareListModal()"],[onclick="openSpotlightModal()"]{padding:14px 18px!important;border-radius:18px!important;color:#fff!important;border:1px solid #fff3!important;box-shadow:0 6px 16px #0007;font-weight:800}
+  [onclick="openPackModal()"]{background:linear-gradient(135deg,#f59e0b,#dc2626)!important}
+  [onclick="openBinderModal()"]{background:linear-gradient(135deg,#2563eb,#06b6d4)!important}
+  [onclick="openRewardsModal()"]{background:linear-gradient(135deg,#7c3aed,#db2777)!important}
+  [onclick="openValueModal()"]{background:linear-gradient(135deg,#059669,#65a30d)!important}
+  [onclick="openShareListModal()"]{background:linear-gradient(135deg,#0d9488,#4f46e5)!important}
+  [onclick="openSpotlightModal()"]{background:linear-gradient(135deg,#ca8a04,#9333ea)!important}
+  #tabBar{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;justify-content:space-around;max-width:480px;margin:auto;padding:8px;border-radius:24px;background:#0b1f1af2;border:1px solid #eab30877;box-shadow:0 8px 30px #000c}
+  #tabBar button{color:#d1fae5;font-size:11px;font-weight:700;min-width:56px}
+  #tabBar span{display:block;font-size:21px}
+  #tabBar .scan{margin-top:-30px;width:68px;height:68px;border-radius:50%;background:linear-gradient(135deg,#fbbf24,#ec4899);color:#fff;border:4px solid #04100d}
+  #backupBar{bottom:100px!important}
+</style>
 </head>
 <body class="pb-6 theme-dark">
   <!-- Header -->
@@ -3051,6 +3071,7 @@
       <video id="camVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
       <div style="position:absolute;inset:4%;border:2px solid #eab308;border-radius:12px;pointer-events:none"></div>
     </div>
+    <label class="flex items-center gap-2 mb-2"><input id="autoAdd" type="checkbox" checked onchange="localStorage.setItem('ptcg_auto_add', this.checked ? '1' : '0')"> Auto add to collection when the match is certain</label>
     <button id="camBtn" onclick="camAction()" class="w-full mb-2 py-2 rounded-xl bg-gold-500 text-obsidian-950 font-extrabold">Open camera</button>
     <label class="block mb-2 text-emerald-300">Or use a photo <input id="scanFile" type="file" accept="image/*" onchange="scanCard(this)" class="w-full"></label>
     <input id="scanName" placeholder="Card name" class="w-full mb-2 rounded-xl border border-emerald-800 bg-obsidian-950 p-2 text-white">
@@ -3136,30 +3157,89 @@ async function readCard(source) {
       s.onload = ok; s.onerror = fail; document.head.appendChild(s);
     });
     const img = await createImageBitmap(source);
-    const crop = (y, h) => {
+    // Crop the two text areas, enlarge them and boost contrast before reading
+    const crop = (x, y, w, hh) => {
       const c = document.createElement('canvas');
-      c.width = 1200;
-      c.height = Math.round(1200 * img.height * h / img.width);
-      c.getContext('2d').drawImage(img, 0, img.height * y, img.width, img.height * h, 0, 0, c.width, c.height);
+      c.width = 1400;
+      c.height = Math.round(1400 * img.height * hh / (img.width * w));
+      const ctx = c.getContext('2d');
+      ctx.filter = 'grayscale(1) contrast(1.7)';
+      ctx.drawImage(img, img.width * x, img.height * y, img.width * w, img.height * hh, 0, 0, c.width, c.height);
       return c;
     };
+    document.getElementById('scanName').value = '';
+    document.getElementById('scanNum').value = '';
+    document.getElementById('scanResults').innerHTML = '';
     const worker = await Tesseract.createWorker(lang === 'ja' ? 'jpn' : 'eng');
-    const top = (await worker.recognize(crop(0, 0.18))).data.text;
-    const bottom = (await worker.recognize(crop(0.82, 0.18))).data.text;
+    const top = (await worker.recognize(crop(0, 0.01, 0.8, 0.13))).data.text;
+    const bottom = (await worker.recognize(crop(0, 0.87, 0.6, 0.12))).data.text;
     await worker.terminate();
     const words = lang === 'ja'
       ? (top.replace(/\s/g, '').match(/[\u3040-\u30ff\u4e00-\u9fff]+/g) || [])
       : (top.match(/[A-Za-z'é-]{3,}/g) || []).filter(w => !/^(basic|stage|evolves|from)$/i.test(w));
-    document.getElementById('scanName').value = words.sort((a, b) => b.length - a.length)[0] || '';
-    const num = bottom.match(/(\d{1,3})\s*\/\s*\d{1,3}/);
+    words.sort((a, b) => b.length - a.length);
+    document.getElementById('scanName').value = words[0] || '';
+    const num = bottom.replace(/[Oo]/g, '0').match(/(\d{1,3})\s*[\/|]\s*(\d{2,3})/);
     document.getElementById('scanNum').value = num ? num[1] : '';
-    if (document.getElementById('scanName').value) await checkPrice();
-    else status.textContent = "Couldn't read the name. Scan again or type it.";
+    const agrees = d => words.some(w => norm(d.name).includes(norm(w))) || norm(top).includes(norm(d.name.split(' ')[0]));
+    let sure = [];
+    if (num) {
+      status.textContent = 'Matching the card number...';
+      const found = await findByNumber(lang, num[1], num[2]);
+      sure = found.filter(agrees);
+      if (found.length) {
+        scanHits = sure.length ? sure : found;
+        renderHits();
+        status.textContent = sure.length ? 'Found by card number.' : 'Number matched, but check the picture before adding.';
+      }
+    }
+    if (!num || !document.getElementById('scanResults').innerHTML) {
+      if (words[0]) await checkPrice();
+      else status.textContent = "Couldn't read the card. Scan again or type the name.";
+    }
+    if (sure.length === 1 && document.getElementById('autoAdd').checked) autoSave(sure[0]);
   } catch {
     status.textContent = "Couldn't read the card. Type the name instead.";
   }
   document.getElementById('camBox').classList.remove('scanning');
   scanBusy = false;
+}
+
+function renderHits() {
+  const out = document.getElementById('scanResults');
+    out.innerHTML = scanHits.map((d, i) => `<div class="flex gap-2 items-center border-b border-emerald-900 py-2">
+      ${d.image ? `<img src="${escT(d.image)}/low.webp" alt="" class="w-12 rounded">` : ''}
+      <div class="flex-1"><b class="text-white">${escT(d.name)}</b><br>${escT(d.set && d.set.name)} #${escT(d.localId)}<br><b class="text-gold-300">${escT(formatPrice(d.usd))}</b></div>
+      <div class="flex flex-col gap-1"><button onclick="saveScanned(${i}, this)" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold">+ Collection</button>
+      <button onclick="trackCard(${i})" class="px-2 py-1 rounded-lg border border-emerald-700">Track</button></div></div>`).join('');
+}
+
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff]/g, '');
+// The printed number and set total (e.g. 006/165) identify a card far better than the name
+async function findByNumber(lang, num, total) {
+  const sets = await (await fetch(`https://api.tcgdex.net/v2/${lang}/sets`)).json();
+  const match = sets.filter(s => s.cardCount && s.cardCount.official === Number(total) && !/^([AB]\d|P-[AB])/.test(s.id));
+  const found = await Promise.allSettled(match.slice(-12).map(s => cardPrice(lang, `${s.id}-${num.padStart(3, '0')}`)));
+  return found.filter(f => f.status === 'fulfilled').map(f => ({ ...f.value, lang }));
+}
+
+let undoSnapshot = null;
+function autoSave(d) {
+  undoSnapshot = JSON.stringify(cards);
+  const id = d.lang === 'ja' ? `ja:${d.id}` : d.id;
+  const had = cards.find(c => c.id === id && c.owned);
+  if (had) had.qty = (had.qty || 1) + 1;
+  saveScanned(0, {});
+  document.getElementById('scanStatus').innerHTML = `✓ Added ${escT(d.name)}${had ? ` (now ×${had.qty})` : ''} <button onclick="undoAdd()" class="underline">Undo</button>`;
+  if (navigator.vibrate) navigator.vibrate(80);
+}
+function undoAdd() {
+  if (!undoSnapshot) return;
+  cards = JSON.parse(undoSnapshot);
+  undoSnapshot = null;
+  saveState();
+  renderAll();
+  document.getElementById('scanStatus').textContent = 'Removed.';
 }
 
 async function checkPrice() {
@@ -3178,11 +3258,7 @@ async function checkPrice() {
     if (num) list = list.filter(c => same(c.localId));
     scanHits = await Promise.all(list.slice(-8).reverse().map(async c => ({ ...(await cardPrice(lang, c.id)), lang })));
     status.textContent = !list.length ? 'No match. Try a shorter name or clear the number.' : list.length > 8 ? `Showing 8 of ${list.length}. Add the card number to narrow it.` : '';
-    out.innerHTML = scanHits.map((d, i) => `<div class="flex gap-2 items-center border-b border-emerald-900 py-2">
-      ${d.image ? `<img src="${escT(d.image)}/low.webp" alt="" class="w-12 rounded">` : ''}
-      <div class="flex-1"><b class="text-white">${escT(d.name)}</b><br>${escT(d.set && d.set.name)} #${escT(d.localId)}<br><b class="text-gold-300">${escT(formatPrice(d.usd))}</b></div>
-      <div class="flex flex-col gap-1"><button onclick="saveScanned(${i}, this)" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold">+ Collection</button>
-      <button onclick="trackCard(${i})" class="px-2 py-1 rounded-lg border border-emerald-700">Track</button></div></div>`).join('');
+    renderHits();
   } catch {
     status.textContent = "Couldn't get prices. Check your connection.";
   }
@@ -3255,6 +3331,7 @@ async function updateTracked() {
 }
 
 function openPriceModal() {
+  document.getElementById('autoAdd').checked = localStorage.getItem('ptcg_auto_add') !== '0';
   openModal('priceModal');
   renderTracked();
   updateTracked().then(renderTracked);
@@ -3285,5 +3362,12 @@ function checkBackup() {
 }
 checkBackup();
 </script>
+<nav id="tabBar">
+  <button onclick="scrollTo({top:0,behavior:'smooth'})"><span>🏠</span>Home</button>
+  <button onclick="openModal('browseModal')"><span>🔍</span>Browse</button>
+  <button class="scan" onclick="openPriceModal()"><span>📷</span>Scan</button>
+  <button onclick="openBinderModal()"><span>📒</span>Binder</button>
+  <button onclick="openPackModal()"><span>🎁</span>Packs</button>
+</nav>
 </body>
 </html>
